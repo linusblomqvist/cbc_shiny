@@ -16,9 +16,13 @@ ui <- navbarPage("Santa Barbara CBC", theme = shinytheme("flatly"),
                           sidebarLayout(      
                             # Define the sidebar with one input
                             sidebarPanel(
-                              selectInput("species", "Species:", 
-                                          choices = unique(df$common_name),
-                                          selected = sample(unique(df$common_name), 1))
+                              # Starts empty so the placeholder shows that the box takes typing
+                              selectizeInput("species", "Species:",
+                                             choices = unique(df$common_name),
+                                             options = list(
+                                               placeholder = "Start typing a species name...",
+                                               onInitialize = I('function() { this.setValue(""); }')
+                                             ))
                             ),
                             
                             # Create a spot for the barplot

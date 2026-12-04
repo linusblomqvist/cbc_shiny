@@ -38,6 +38,7 @@ server <- function(input, output, session) {
   
   # Fill in the spot for the trendline plot
   output$trendline <- renderPlotly({
+    validate(need(input$species, "Start typing a species name in the Species box to see its numbers on the count over the years."))
     ggplotly(
       df %>%
         filter(common_name == input$species) %>%
