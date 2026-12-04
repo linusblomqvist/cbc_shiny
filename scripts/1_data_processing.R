@@ -7,6 +7,18 @@ species_df_raw <- read_csv("data/20251201_LinusBlomqvis_CBC_Data_Request/2025120
 aba_checklist_raw <- read_csv("data/ABA_Checklist-8.18.csv")
 effort_raw <- read_csv("data/20251201_LinusBlomqvis_CBC_Data_Request/20251201_LinusBlomqvis_CBC_Effort_Many_Types_Report.csv")
 
+# years ------------------------------------------------------------------------
+# CBC count_yr 1 is the 1900 count. first_year is a placeholder year with no
+# data, so graph axes start on a round number. last_year is the latest count
+# in the data, so a new data request needs no changes here.
+first_year <- 1960
+last_year  <- max(1900 - 1 + species_df_raw$count_yr)
+years      <- first_year:last_year
+
+if (max(1900 - 1 + effort_raw$count_yr) != last_year) {
+  stop("Effort data and species data end in different years")
+}
+
 # clean aba_checklist  ---------------------------------------------------------
 
 aba_checklist <- aba_checklist_raw %>%
@@ -51,7 +63,7 @@ species_df <- species_df_raw %>%
   type_convert() %>%
   mutate(year = 1900 - 1 + count_yr) %>%
   select(common_name = com_name, year, count = how_many) %>%
-  filter(year > 1959)
+  filter(year >= first_year)
 
 # Merge older lumped names and spuhs into the species they now belong to,
 # as sum_ssp() did in the old script (scripts/old/1_CBC_data_fcn.R). Without
@@ -157,7 +169,7 @@ species_df <- aba_checklist %>%
   filter(!is.na(count)) %>%
   mutate(common_name = factor(common_name, levels = unique(common_name)))
 
-species_df <- data.frame(year = 1960:2024) %>%
+species_df <- data.frame(year = years) %>%
   left_join(species_df, by = "year")
 
 df <- species_df %>%
@@ -165,12 +177,12 @@ df <- species_df %>%
   left_join(species_df, 
             by = c("year", "common_name"),
             relationship = "many-to-many") %>%
-  mutate(count = ifelse(year != 1960 & is.na(count), 0, count)) %>%
+  mutate(count = ifelse(year != first_year & is.na(count), 0, count)) %>%
   mutate(common_name = as.character(common_name),
          common_name = if_else(common_name %in% extra_taxa$common_name,
                                common_name,
                                str_replace(common_name, " \\(.*\\)$", ""))) %>%
-  filter(!is.na(common_name)) # drop the empty placeholder rows created by the 1960 join above
+  filter(!is.na(common_name)) # drop the empty placeholder rows created by the year join above
 
 # Manually fix apparent errors -------------------------------------------------
 # Ported from the pre-2024 script (scripts/old/2_count_by_sp.R), one line per
@@ -230,7 +242,7 @@ tot_sp_by_year <- df %>%
   group_by(year) %>%
   summarize(tot_sp_by_year = n())
 
-tot_sp_df <- data.frame(year = 1960:2024)
+tot_sp_df <- data.frame(year = years)
 
 tot_sp_df <- tot_sp_df %>%
   left_join(tot_sp_by_year, by = "year")
@@ -243,22 +255,22 @@ tot_sp_df <- tot_sp_df %>%
 tot_count_by_year <- species_df_raw %>%
   type_convert() %>%
   mutate(year = 1900 - 1 + count_yr) %>%
-  filter(year > 1959) %>%
+  filter(year >= first_year) %>%
   group_by(year) %>%
   summarize(sum_by_year = sum(how_many, na.rm = TRUE))
 
-tot_count_by_year <- data.frame(year = 1960:2024) %>%
+tot_count_by_year <- data.frame(year = years) %>%
   left_join(tot_count_by_year, by = "year")
 
 # Effort -----------------------------------------------------------------------
 
 effort_df <- effort_raw %>%
   mutate(year = 1900 - 1 + count_yr) %>%
-  filter(year > 1959) %>%
+  filter(year >= first_year) %>%
   group_by(year) %>%
   summarize(hours = sum(hours))
 
-effort_df <- data.frame(year = 1960:2024) %>%
+effort_df <- data.frame(year = years) %>%
   left_join(effort_df, by = "year")
 
 # Save -------------------------------------------------------------------------
