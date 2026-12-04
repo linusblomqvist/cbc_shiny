@@ -5,6 +5,7 @@ library(janitor)
 # read data files --------------------------------------------------------------
 species_df_raw <- read_csv("data/20251201_LinusBlomqvis_CBC_Data_Request/20251201_LinusBlomqvis_CBC_Circle_Species_Report.csv")
 aba_checklist_raw <- read_csv("data/ABA_Checklist-8.18.csv")
+effort_raw <- read_csv("data/20251201_LinusBlomqvis_CBC_Data_Request/20251201_LinusBlomqvis_CBC_Effort_Many_Types_Report.csv")
 
 # clean aba_checklist  ---------------------------------------------------------
 
@@ -13,6 +14,35 @@ aba_checklist <- aba_checklist_raw %>%
   clean_names() %>%
   filter(!is.na(names(.)[2])) %>%
   select(common_name = names(.)[2])
+
+# Non-species taxa kept as their own series, as in the old dataset. They
+# aren't on the ABA checklist, so insert them there to set their place in the
+# taxonomic order: slash taxa and spuhs right after the last of their member
+# species, subspecies groups right after their species (and not merged into
+# it). All are left out of the species totals, as in the old 4_total_sp.R.
+extra_taxa <- tribble(
+  ~common_name,                          ~after,
+  "Green-winged Teal (Eurasian)",        "Green-winged Teal",
+  "Western/Clark's Grebe",               "Clark's Grebe",
+  "American/Pacific Golden-Plover",      "Pacific Golden-Plover",
+  "Short-billed/Long-billed Dowitcher",  "Long-billed Dowitcher",
+  "jaeger sp.",                          "Long-tailed Jaeger",
+  "Scripps's/Guadalupe Murrelet",        "Guadalupe Murrelet",
+  "Sooty/Short-tailed Shearwater",       "Sooty Shearwater",
+  "Rufous/Allen's Hummingbird",          "Allen's Hummingbird",
+  "Yellow-bellied/Red-naped Sapsucker",  "Red-naped Sapsucker",
+  "Northern Flicker (Yellow-shafted)",   "Northern Flicker",
+  "Dark-eyed Junco (Slate-colored)",     "Dark-eyed Junco",
+  "Dark-eyed Junco (Gray-headed)",       "Dark-eyed Junco (Slate-colored)",
+  "Rose-breasted/Black-headed Grosbeak", "Black-headed Grosbeak"
+)
+
+for (i in seq_len(nrow(extra_taxa))) {
+  pos <- match(extra_taxa$after[i], aba_checklist$common_name)
+  if (is.na(pos)) stop("Not in ABA checklist: ", extra_taxa$after[i])
+  aba_checklist <- aba_checklist %>%
+    add_row(common_name = extra_taxa$common_name[i], .after = pos)
+}
 
 # clean species_df  ------------------------------------------------------------
 
@@ -23,14 +53,58 @@ species_df <- species_df_raw %>%
   select(common_name = com_name, year, count = how_many) %>%
   filter(year > 1959)
 
+# Merge older lumped names and spuhs into the species they now belong to,
+# as sum_ssp() did in the old script (scripts/old/1_CBC_data_fcn.R). Without
+# this, e.g. California Scrub-Jay would be 0 before 1996 because earlier
+# birds were reported as "jay sp.". Targets use the raw-data names, which
+# name_fixes below updates (e.g. Western Scrub-Jay -> California Scrub-Jay).
+lumped_names <- tibble(
+  old_name = c("Glossy/White-faced Ibis",
+               "Wilson's/Common Snipe",
+               "Pacific-slope/Cordilleran Flycatcher (Western Flycatcher)",
+               "Tropical/Couch's Kingbird",
+               "Oak/Juniper Titmouse (Plain Titmouse)",
+               "Sagebrush/Bell's Sparrow (Sage Sparrow)",
+               "Spotted/Eastern Towhee (Rufous-sided Towhee)",
+               "jay sp.",
+               "Pacific/Winter Wren",
+               "towhee sp.",
+               "Short-billed Dowitcher",
+               # renames only: drop the old names in parentheses, as the old script did
+               "American/Pacific Golden-Plover (Lesser Golden-Plover)",
+               "Scripps's/Guadalupe Murrelet (Xantus's Murrelet)"),
+  new_name = c("White-faced Ibis",
+               "Wilson's Snipe",
+               "Pacific-slope Flycatcher",
+               "Tropical Kingbird",
+               "Oak Titmouse",
+               "Bell's Sparrow",
+               "Spotted Towhee",
+               "Western Scrub-Jay",
+               "Pacific Wren",
+               "California Towhee",
+               "Short-billed/Long-billed Dowitcher", # all Short-billed go to the slash taxon, as in the old script
+               "American/Pacific Golden-Plover",
+               "Scripps's/Guadalupe Murrelet")
+)
+
 species_df <- species_df %>%
-  filter(!str_detect(common_name, "sp\\."),
-         !str_detect(common_name, "/"),
-         !str_detect(common_name, "hybrid"))
+  left_join(lumped_names, by = c("common_name" = "old_name")) %>%
+  mutate(common_name = coalesce(new_name, common_name)) %>%
+  select(-new_name)
+
+# Remove spuhs, slash taxa and hybrids, except those kept in extra_taxa
+species_df <- species_df %>%
+  filter(common_name %in% extra_taxa$common_name |
+           !(str_detect(common_name, "sp\\.") |
+               str_detect(common_name, "/") |
+               str_detect(common_name, "hybrid")))
 
 species_df <- species_df %>%
   mutate(
-    species_base = str_replace(common_name, " \\(.*\\)$", "")
+    species_base = if_else(common_name %in% extra_taxa$common_name,
+                           common_name, # subspecies groups kept separate
+                           str_replace(common_name, " \\(.*\\)$", ""))
     # e.g. "Bushtit (Pacific)" -> "Bushtit"
   ) %>%
   group_by(year, species_base) %>%   # add other grouping vars here if needed
@@ -40,34 +114,39 @@ species_df <- species_df %>%
   ) %>%
   rename(common_name = species_base)
 
-vec <- setdiff(unique(species_df$common_name), aba_checklist$common_name)
-
-name_fixes <- tibble(
-  old_name = vec,
-  new_name = c(
-    "Black-crowned Night Heron",
-    "American Herring Gull",
-    "Northern House Wren",
-    "Short-billed Gull",
-    "American Barn Owl",
-    "African Collared-Dove (1969-1994)",
-    "Western Warbling-Vireo",
-    "Western Cattle-Egret",
-    "American Goshawk",
-    "Iceland Gull",
-    "Common Ground Dove",
-    "Ruddy Ground Dove",
-    "Western Flycatcher",
-    "California Scrub-Jay",
-    "Yellow-crowned Night Heron"
-  )
+# Raw-data names that differ from the ABA checklist, paired explicitly so the
+# mapping doesn't depend on the order names appear in the data
+name_fixes <- tribble(
+  ~old_name,                    ~new_name,
+  "Black-crowned Night-Heron",  "Black-crowned Night Heron",
+  "Herring Gull",               "American Herring Gull",
+  "House Wren",                 "Northern House Wren",
+  "Mew Gull",                   "Short-billed Gull",
+  "Barn Owl",                   "American Barn Owl",
+  "African Collared-Dove",      "African Collared-Dove (1969-1994)",
+  "Warbling Vireo",             "Western Warbling-Vireo",
+  "Cattle Egret",               "Western Cattle-Egret",
+  "Northern Goshawk",           "American Goshawk",
+  "Thayer's Gull",              "Iceland Gull",
+  "Common Ground-Dove",         "Common Ground Dove",
+  "Ruddy Ground-Dove",          "Ruddy Ground Dove",
+  "Pacific-slope Flycatcher",   "Western Flycatcher",
+  "Western Scrub-Jay",          "California Scrub-Jay",
+  "Yellow-crowned Night-Heron", "Yellow-crowned Night Heron"
 )
+
+# Stop if a raw name is neither on the checklist nor in name_fixes, since it
+# would otherwise be dropped silently in the taxonomic join below
+unmatched <- setdiff(unique(species_df$common_name),
+                     c(aba_checklist$common_name, name_fixes$old_name))
+if (length(unmatched) > 0) {
+  stop("Names not in ABA checklist or name_fixes: ", paste(unmatched, collapse = ", "))
+}
 
 species_df <- species_df %>%
   left_join(name_fixes, by = c("common_name" = "old_name")) %>%
   mutate(common_name = coalesce(new_name, common_name)) %>%
   select(-new_name)
-
 
 # species_df in taxonomic order  -----------------------------------------------
 
@@ -87,103 +166,66 @@ df <- species_df %>%
             by = c("year", "common_name"),
             relationship = "many-to-many") %>%
   mutate(count = ifelse(year != 1960 & is.na(count), 0, count)) %>%
-  mutate(common_name = str_replace(common_name, " \\(.*\\)$", ""))
+  mutate(common_name = as.character(common_name),
+         common_name = if_else(common_name %in% extra_taxa$common_name,
+                               common_name,
+                               str_replace(common_name, " \\(.*\\)$", ""))) %>%
+  filter(!is.na(common_name)) # drop the empty placeholder rows created by the 1960 join above
 
 # Manually fix apparent errors -------------------------------------------------
+# Ported from the pre-2024 script (scripts/old/2_count_by_sp.R), one line per
+# fix, with its original comments. Lines starting "# Note:" were added when
+# the script moved to the 2025 data request. The erroneous values in that
+# request are identical to the old dataset, so every fix still applies.
 
-## A1. Copy Common Raven 1967 to American Crow 1967
-raven_to_crow <- df %>%
-  filter(common_name == "Common Raven", year == 1967) %>%
-  transmute(
-    common_name = "American Crow",   # target species
-    year,
-    new_count  = count               # value to overwrite with
-  )
+# Stop if a corrected species is missing from df (e.g. after a name change),
+# so a correction can't silently do nothing.
+corrected_species <- c("American Crow", "Common Raven", "Northern Flicker (Yellow-shafted)",
+                       "Orange-crowned Warbler",
+                       "California Thrasher", "White-crowned Sparrow",
+                       "Cackling Goose", "Spotted Sandpiper", "Lesser Yellowlegs",
+                       "Glaucous Gull", "Vaux's Swift", "Yellow-bellied Sapsucker",
+                       "Yellow-bellied/Red-naped Sapsucker", "Manx Shearwater")
+missing_species <- setdiff(corrected_species, df$common_name)
+if (length(missing_species) > 0) {
+  stop("Species to correct not found in df: ", paste(missing_species, collapse = ", "))
+}
 
-## A2. Copy Yellow-bellied Sapsucker (1961–1985) to Yellow-bellied/Red-naped Sapsucker
-yb_to_ybrn <- df %>%
-  filter(common_name == "Yellow-bellied Sapsucker",
-         dplyr::between(year, 1961, 1985)) %>%
-  transmute(
-    common_name = "Yellow-bellied/Red-naped Sapsucker",
-    year,
-    new_count  = count
-  )
+df$count[df$common_name == "American Crow" & df$year == 1967] <- df$count[df$common_name == "Common Raven" & df$year == 1967]
+df$count[df$common_name == "Common Raven" & df$year == 1967] <- NA
+# Note: the old script only set Yellow-shafted 1967 to NA. The 230 are moved
+# to Northern Flicker instead: Yellow-shafted is 0-1 in all other years, and
+# 1967 has no other flicker record (Red-shafted was 270 in 1966, 200 in 1968),
+# so they look like Red-shafted entered as Yellow-shafted.
+df$count[df$common_name == "Northern Flicker" & df$year == 1967] <- df$count[df$common_name == "Northern Flicker (Yellow-shafted)" & df$year == 1967]
+df$count[df$common_name == "Northern Flicker (Yellow-shafted)" & df$year == 1967] <- NA
+df$count[df$common_name == "Orange-crowned Warbler" & df$year == 2020] <- 288
+df$count[df$common_name == "California Thrasher" & df$year == 1979] <- NA # was 900
+df$count[df$common_name == "White-crowned Sparrow" & df$year == 2020] <- 1728
+# Note: Cackling Goose is 0 (not a count) in 1961-2003 in both datasets, so
+# this turns "none seen" into "no data".
+df$count[df$common_name == "Cackling Goose" & df$year %in% 1961:2003] <- NA
+df$count[df$common_name == "Spotted Sandpiper" & df$year == 1978] <- NA # Lehman says probably incorrect
+df$count[df$common_name == "Lesser Yellowlegs" & df$year == 1971] <- NA # Lehman says probably incorrect
+df$count[df$common_name == "Glaucous Gull" & df$year == 1967] <- NA # Lehman doesn't mention this
+df$count[df$common_name == "Vaux's Swift" & df$year == 1976] <- NA # Lehman doesn't mention this
 
-## A3. Clear Yellow-bellied Sapsucker for those years
-yb_clear <- df %>%
-  filter(common_name == "Yellow-bellied Sapsucker",
-         dplyr::between(year, 1961, 1985)) %>%
-  transmute(
-    common_name,
-    year,
-    new_count = NA_real_
-  )
-
-## A4. Clear Cackling Goose 1961–2003
-cackling_clear <- df %>%
-  filter(common_name == "Cackling Goose",
-         dplyr::between(year, 1961, 2003)) %>%
-  transmute(
-    common_name,
-    year,
-    new_count = NA_real_
-  )
-
-## B. All the “set to literal value / NA” corrections
-static_fixes <- tibble(
-  common_name = c(
-    "American Crow",                     # gets overwritten by Raven value above too
-    "Common Raven",
-    "Northern Flicker (Yellow-shafted)",
-    "Orange-crowned Warbler",
-    "California Thrasher",
-    "White-crowned Sparrow",
-    "Spotted Sandpiper",
-    "Lesser Yellowlegs",
-    "Glaucous Gull",
-    "Vaux's Swift"
-  ),
-  year = c(
-    1967,
-    1967,
-    1967,
-    2020,
-    1979,
-    2020,
-    1978,
-    1971,
-    1967,
-    1976
-  ),
-  new_count = c(
-    NA_real_,  # this one will be overwritten by raven_to_crow when we bind_rows
-    NA_real_,
-    NA_real_,
-    288,
-    NA_real_,  # was 900
-    1728,
-    NA_real_,
-    NA_real_,
-    NA_real_,
-    NA_real_
-  )
-)
-
-## Combine all corrections
-corrections <- bind_rows(
-  static_fixes,
-  raven_to_crow,
-  yb_to_ybrn,
-  yb_clear,
-  cackling_clear
-)
+df$count[df$common_name == "Yellow-bellied/Red-naped Sapsucker" & df$year %in% 1961:1985] <- df$count[df$common_name == "Yellow-bellied Sapsucker" & df$year %in% 1961:1985]
+df$count[df$common_name == "Yellow-bellied Sapsucker" & df$year %in% 1961:1985] <- NA # Lehman only mentions 12 records 1978-1994
 
 df <- df %>%
   filter(common_name != "Manx Shearwater") # No confirmed December records in Lehman
 
+# Drop species with no birds in any year (count-week-only records are
+# reported as 0), as cbc_tidy_data_fcn() did in the old script
+df <- df %>%
+  group_by(common_name) %>%
+  filter(any(count > 0, na.rm = TRUE)) %>%
+  ungroup()
+
 # Total species by year --------------------------------------------------------
 tot_sp_by_year <- df %>%
+  filter(!common_name %in% extra_taxa$common_name) %>% # not species; excluded as in old 4_total_sp.R
   filter(!is.na(count), count != 0) %>%
   group_by(year) %>%
   summarize(tot_sp_by_year = n())
@@ -195,11 +237,32 @@ tot_sp_df <- tot_sp_df %>%
 
 # Total individuals by year ----------------------------------------------------
 
-tot_count_by_year <- df %>%
+# From the raw data, as in the old 5_total_count.R: every individual reported,
+# including spuhs, slash taxa and hybrids, before the corrections above. This
+# matches Audubon's raw totals.
+tot_count_by_year <- species_df_raw %>%
+  type_convert() %>%
+  mutate(year = 1900 - 1 + count_yr) %>%
+  filter(year > 1959) %>%
   group_by(year) %>%
-  summarize(sum_by_year = sum(count))
+  summarize(sum_by_year = sum(how_many, na.rm = TRUE))
+
+tot_count_by_year <- data.frame(year = 1960:2024) %>%
+  left_join(tot_count_by_year, by = "year")
+
+# Effort -----------------------------------------------------------------------
+
+effort_df <- effort_raw %>%
+  mutate(year = 1900 - 1 + count_yr) %>%
+  filter(year > 1959) %>%
+  group_by(year) %>%
+  summarize(hours = sum(hours))
+
+effort_df <- data.frame(year = 1960:2024) %>%
+  left_join(effort_df, by = "year")
 
 # Save -------------------------------------------------------------------------
 saveRDS(df, "cbc_shiny/sb_cbc_df.rds")
 saveRDS(tot_sp_df, "cbc_shiny/tot_sp_df.rds")
 saveRDS(tot_count_by_year, "cbc_shiny/tot_count_by_year.rds")
+saveRDS(effort_df, "cbc_shiny/df_effort.rds")

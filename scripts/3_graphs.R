@@ -1,13 +1,13 @@
 library(tidyverse)
+library(scales) # pretty_breaks()
 
 df <- readRDS("cbc_shiny/sb_cbc_df.rds")
 tot_count_by_year <- readRDS("cbc_shiny/tot_count_by_year.rds")
-tot_count_by_year <- bind_rows(tot_count_by_year, data.frame(year = 2023, sum_by_year = 26440))
 
 make_species_graph <- function(species) {
   df %>%
     filter(common_name == species,
-           year %in% 1977:2023) %>%
+           year >= 1977) %>%
     ggplot(aes(x = year, y = count, group = 1)) +
     labs(title = species) +
     geom_line() +
@@ -24,7 +24,7 @@ make_species_graph("Chestnut-backed Chickadee")
 
 ### Total count
 tot_count_by_year %>%
-  filter(year %in% 1977:2023) %>%
+  filter(year >= 1977) %>%
   ggplot(aes(x = year, y = sum_by_year)) +
   geom_line() +
   ylim(0, NA) +
