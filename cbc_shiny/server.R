@@ -48,10 +48,11 @@ server <- function(input, output, session) {
         theme_bw() +
         scale_x_continuous(breaks = seq(min(df$year, na.rm = TRUE), max(df$year, na.rm = TRUE), 10),
                            minor_breaks = seq(min(df$year, na.rm = TRUE), max(df$year, na.rm = TRUE), 1)) +
-        ylim(0, NA) +
         theme(plot.title = element_text(hjust = 0.5),
               text = element_text(size = 12)) +
-        scale_y_continuous(breaks = pretty_breaks())
+        # Start at 0 and show whole-number ticks only (no 0.2, 0.4... for rare species)
+        scale_y_continuous(limits = c(0, NA),
+                           breaks = function(lims) unique(floor(pretty(lims))))
     )
   })
   

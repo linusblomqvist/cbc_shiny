@@ -1,5 +1,4 @@
 library(tidyverse)
-library(scales) # pretty_breaks()
 
 df <- readRDS("cbc_shiny/sb_cbc_df.rds")
 tot_count_by_year <- readRDS("cbc_shiny/tot_count_by_year.rds")
@@ -13,7 +12,7 @@ make_species_graph <- function(species) {
     geom_line() +
     scale_x_continuous(breaks = seq(min(df$year, na.rm = TRUE), max(df$year, na.rm = TRUE), 10),
                        minor_breaks = seq(min(df$year, na.rm = TRUE), max(df$year, na.rm = TRUE), 1)) +
-    scale_y_continuous(breaks = pretty_breaks(),
+    scale_y_continuous(breaks = function(lims) unique(floor(pretty(lims))), # whole numbers only
                        limits = c(0, NA)) +
     theme_bw() +
     theme(plot.title = element_text(hjust = 0.5),
