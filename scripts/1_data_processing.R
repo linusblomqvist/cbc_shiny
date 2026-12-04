@@ -211,9 +211,9 @@ df$count[df$common_name == "Common Raven" & df$year == 1967] <- NA
 # so they look like Red-shafted entered as Yellow-shafted.
 df$count[df$common_name == "Northern Flicker" & df$year == 1967] <- df$count[df$common_name == "Northern Flicker (Yellow-shafted)" & df$year == 1967]
 df$count[df$common_name == "Northern Flicker (Yellow-shafted)" & df$year == 1967] <- NA
-df$count[df$common_name == "Orange-crowned Warbler" & df$year == 2020] <- 288
+df$count[df$common_name == "Orange-crowned Warbler" & df$year == 2020] <- 288 # from the local compiler (Audubon data: 0)
 df$count[df$common_name == "California Thrasher" & df$year == 1979] <- NA # was 900
-df$count[df$common_name == "White-crowned Sparrow" & df$year == 2020] <- 1728
+df$count[df$common_name == "White-crowned Sparrow" & df$year == 2020] <- 1728 # from the local compiler (Audubon data: 48)
 # Note: Cackling Goose is 0 (not a count) in 1961-2003 in both datasets, so
 # this turns "none seen" into "no data".
 df$count[df$common_name == "Cackling Goose" & df$year %in% 1961:2003] <- NA
