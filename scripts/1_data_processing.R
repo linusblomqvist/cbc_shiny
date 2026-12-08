@@ -27,6 +27,14 @@ aba_checklist <- aba_checklist_raw %>%
   filter(!is.na(names(.)[2])) %>%
   select(common_name = names(.)[2])
 
+# Splits the ABA checklist (8.18) doesn't have yet. Use the current AOS names,
+# as Birds of Santa Barbara County (2026 update) does: it links to this app by
+# species name. The raw-data names are mapped in name_fixes below.
+aba_checklist <- aba_checklist %>%
+  mutate(common_name = recode(common_name,
+                              "Whimbrel"       = "Hudsonian Whimbrel",
+                              "Yellow Warbler" = "Northern Yellow Warbler"))
+
 # Non-species taxa kept as their own series, as in the old dataset. They
 # aren't on the ABA checklist, so insert them there to set their place in the
 # taxonomic order: slash taxa and spuhs right after the last of their member
@@ -144,7 +152,9 @@ name_fixes <- tribble(
   "Ruddy Ground-Dove",          "Ruddy Ground Dove",
   "Pacific-slope Flycatcher",   "Western Flycatcher",
   "Western Scrub-Jay",          "California Scrub-Jay",
-  "Yellow-crowned Night-Heron", "Yellow-crowned Night Heron"
+  "Yellow-crowned Night-Heron", "Yellow-crowned Night Heron",
+  "Whimbrel",                   "Hudsonian Whimbrel",
+  "Yellow Warbler",             "Northern Yellow Warbler"
 )
 
 # Stop if a raw name is neither on the checklist nor in name_fixes, since it
