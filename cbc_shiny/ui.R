@@ -11,19 +11,27 @@ tot_sp <- readRDS("tot_sp_df.rds")
 
 # Each tab's value is its name in the URL, e.g. "?tab=effort" (see server.R).
 # Changing one breaks existing links to that tab.
-ui <- navbarPage("Santa Barbara CBC", id = "tab", theme = shinytheme("flatly"),
+#
+# The UI is a function so that the page can open with the tab and species in the
+# URL already selected. Without one, or with an unknown one, it opens on the
+# first tab with an empty Species box.
+ui <- function(request) {
+query <- parseQueryString(request$QUERY_STRING)
+
+navbarPage("Santa Barbara CBC", id = "tab", selected = query$tab, theme = shinytheme("flatly"),
                  tags$head(includeHTML("google-analytics.Rhtml")),
                  
                  tabPanel(title = "Count by species", value = "count-by-species",
                           sidebarLayout(      
                             # Define the sidebar with one input
                             sidebarPanel(
-                              # Starts empty so the placeholder shows that the box takes typing
+                              # The empty choice comes first, so that without a species in the URL
+                              # the placeholder shows that the box takes typing
                               selectizeInput("species", "Species:",
-                                             choices = unique(df$common_name),
+                                             choices = c("", unique(df$common_name)),
+                                             selected = query$species,
                                              options = list(
-                                               placeholder = "Start typing a species name...",
-                                               onInitialize = I('function() { this.setValue(""); }')
+                                               placeholder = "Start typing a species name..."
                                              ))
                             ),
                             
@@ -61,3 +69,4 @@ ui <- navbarPage("Santa Barbara CBC", id = "tab", theme = shinytheme("flatly"),
 <li>'Total species' counts species only, leaving out the slashes, spuhs and subspecies groups shown separately. This differs from Audubon's own species totals, which appear to also count a slash or spuh when none of the species it covers was recorded that year (for example, 'jaeger sp.' in a year with no jaeger identified to species), so the totals here can differ from Audubon's by a few species. California Thrasher in 1979 and Spotted Sandpiper in 1978, whose counts were replaced with NA, are still counted as present. 'Total # individuals' includes every individual reported, including spuhs, slashes and hybrids, and is not affected by the corrections.</li>
 </ul><p>"))
 )
+}
