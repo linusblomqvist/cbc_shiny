@@ -1,11 +1,44 @@
 # packages ---------------------------------------------------------------------
 library(tidyverse)
 library(janitor)
+library(readxl)
 
 # read data files --------------------------------------------------------------
 species_df_raw <- read_csv("data/20251201_LinusBlomqvis_CBC_Data_Request/20251201_LinusBlomqvis_CBC_Circle_Species_Report.csv")
 aba_checklist_raw <- read_csv("data/ABA_Checklist-8.18.csv")
 effort_raw <- read_csv("data/20251201_LinusBlomqvis_CBC_Data_Request/20251201_LinusBlomqvis_CBC_Effort_Many_Types_Report.csv")
+
+if (max(effort_raw$count_yr) != max(species_df_raw$count_yr)) {
+  stop("Effort data and species data end in different years")
+}
+
+# 2025 count (Audubon count 126, winter 2025-26), from the local compiler's
+# submission, since it isn't in the Audubon data request yet. The sheet has no
+# effort data, so party-hours are NA for 2025. When a new data request includes
+# this count, delete this section, the 2025 junco correction, and the mentions
+# of 2025 in species_notes and cbc_shiny/ui.R.
+compiler_count_yr <- 126
+
+if (compiler_count_yr %in% species_df_raw$count_yr) {
+  stop("The Audubon data now includes the 2025 count; remove the compiler's file")
+}
+
+# Columns: row type (slash, issf, form), species, count, and the compiler's
+# tallies. Rows without a species name are blank or totals. As in the Audubon
+# data, a 0 is a count-week bird, and subspecies rows are additional to the
+# species row, not included in it.
+compiler_raw <- read_excel("data/2026 count submit 2-20-26.xlsx",
+                           skip = 3,
+                           col_names = c("row_type", "com_name", "how_many", "tally", "subtotal"),
+                           col_types = c("text", "text", "numeric", "numeric", "numeric")) %>%
+  filter(!is.na(com_name), com_name != "SPECIES TOTAL") %>%
+  # Not counted in the compiler's species total. The compiler's 2023 sheet had 8,
+  # which Audubon left out of its data, so leave them out here too.
+  filter(com_name != "Swinhoe's White-eye") %>%
+  mutate(count_yr = compiler_count_yr) %>%
+  select(count_yr, com_name, how_many)
+
+species_df_raw <- bind_rows(species_df_raw, compiler_raw)
 
 # years ------------------------------------------------------------------------
 # CBC count_yr 1 is the 1900 count. first_year is a placeholder year with no
@@ -14,10 +47,6 @@ effort_raw <- read_csv("data/20251201_LinusBlomqvis_CBC_Data_Request/20251201_Li
 first_year <- 1960
 last_year  <- max(1900 - 1 + species_df_raw$count_yr)
 years      <- first_year:last_year
-
-if (max(1900 - 1 + effort_raw$count_yr) != last_year) {
-  stop("Effort data and species data end in different years")
-}
 
 # clean aba_checklist  ---------------------------------------------------------
 
@@ -158,7 +187,9 @@ species_df <- species_df %>%
   rename(common_name = species_base)
 
 # Raw-data names that differ from the ABA checklist, paired explicitly so the
-# mapping doesn't depend on the order names appear in the data
+# mapping doesn't depend on the order names appear in the data. The compiler's
+# 2025 sheet already uses the new names, so those rows pass through unchanged
+# and continue the same series.
 name_fixes <- tribble(
   ~old_name,                    ~new_name,
   "Black-crowned Night-Heron",  "Black-crowned Night Heron",
@@ -192,6 +223,12 @@ species_df <- species_df %>%
   left_join(name_fixes, by = c("common_name" = "old_name")) %>%
   mutate(common_name = coalesce(new_name, common_name)) %>%
   select(-new_name)
+
+# Stop if a year has the same species under both its old and new name, which
+# would give it two rows
+if (anyDuplicated(species_df[c("year", "common_name")]) > 0) {
+  stop("A species appears under two names in the same year")
+}
 
 # species_df in taxonomic order  -----------------------------------------------
 
@@ -234,6 +271,7 @@ corrected_species <- c("American Crow", "Common Raven", "Northern Flicker (Yello
                        "Yellow-bellied/Red-naped Sapsucker",
                        "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
                        "Western Grebe", "Clark's Grebe",
+                       "Dark-eyed Junco (Slate-colored)",
                        "Manx Shearwater")
 missing_species <- setdiff(corrected_species, df$common_name)
 if (length(missing_species) > 0) {
@@ -274,6 +312,10 @@ df$count[df$common_name == "Yellow-bellied/Red-naped Sapsucker" & df$year %in% 1
 # above. The Clark's identified before the split (1983 and 1984) are kept.
 df$count[df$common_name == "Western Grebe" & df$year %in% 1961:1984] <- NA
 df$count[df$common_name == "Clark's Grebe" & df$year %in% 1961:1982] <- NA
+
+# The compiler's 2025 sheet lists "Dark-eyed Junco (Slate-colored/cismontanus)"
+# with no number, so whether there were any is unknown: NA, not 0
+df$count[df$common_name == "Dark-eyed Junco (Slate-colored)" & df$year == 2025] <- NA
 
 df <- df %>%
   filter(common_name != "Manx Shearwater") # No confirmed December records in Lehman
@@ -353,7 +395,7 @@ species_notes <- tribble(
   "Western Screech-Owl",
   "Birds listed as 'screech-owl sp.' in the Audubon data (every year through 1981) are counted here.",
   "California Scrub-Jay",
-  "Birds listed as 'jay sp.' in the Audubon data (through 1995) and as Western Scrub-Jay (from 1996) are counted here.",
+  "Birds listed as 'jay sp.' in the Audubon data (through 1995) and as Western Scrub-Jay (1996 to 2024) are counted here.",
   "California Towhee",
   "Birds listed as 'towhee sp.' in the Audubon data (through 1988) are counted here.",
   "Spotted Towhee",
@@ -381,7 +423,7 @@ species_notes <- tribble(
   "Scripps's/Guadalupe Murrelet",
   "Birds reported as Xantus's Murrelet, before it was split into Scripps's and Guadalupe Murrelet.",
   "Iceland Gull",
-  "All records were reported as Thayer's Gull, which was merged into Iceland Gull in 2017.",
+  "All records through 2024 were reported as Thayer's Gull, which was merged into Iceland Gull in 2017.",
 
   # Subspecies groups shown separately
   "Northern Flicker",
@@ -391,7 +433,7 @@ species_notes <- tribble(
   "Dark-eyed Junco",
   "Does not include birds reported as Slate-colored or Gray-headed, which are shown separately.",
   "Dark-eyed Junco (Slate-colored)",
-  "Shown separately and not included in Dark-eyed Junco.",
+  "Shown separately and not included in Dark-eyed Junco. 2025 is blank: the local count compiler's list has an entry for Slate-colored, combined with the 'cismontanus' form, but no number.",
   "Dark-eyed Junco (Gray-headed)",
   "Shown separately and not included in Dark-eyed Junco.",
   "Green-winged Teal",
@@ -435,7 +477,8 @@ if (anyDuplicated(species_notes$common_name) > 0) {
 
 # From the raw data, as in the old 5_total_count.R: every individual reported,
 # including spuhs, slash taxa and hybrids, before the corrections above. This
-# matches Audubon's raw totals.
+# matches Audubon's raw totals (2025: the compiler's total less 5 Swinhoe's
+# White-eyes).
 tot_count_by_year <- species_df_raw %>%
   type_convert() %>%
   mutate(year = 1900 - 1 + count_yr) %>%
