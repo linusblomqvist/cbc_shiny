@@ -51,6 +51,7 @@ extra_taxa <- tribble(
   "Sooty/Short-tailed Shearwater",       "Sooty Shearwater",
   "Rufous/Allen's Hummingbird",          "Allen's Hummingbird",
   "Yellow-bellied/Red-naped Sapsucker",  "Red-naped Sapsucker",
+  "Yellow-bellied/Red-naped/Red-breasted Sapsucker", "Red-breasted Sapsucker",
   "Northern Flicker (Yellow-shafted)",   "Northern Flicker",
   "Dark-eyed Junco (Slate-colored)",     "Dark-eyed Junco",
   "Dark-eyed Junco (Gray-headed)",       "Dark-eyed Junco (Slate-colored)",
@@ -73,6 +74,24 @@ species_df <- species_df_raw %>%
   select(common_name = com_name, year, count = how_many) %>%
   filter(year >= first_year)
 
+# Sapsuckers: "Yellow-bellied Sapsucker" covered all three forms until
+# Red-breasted was split off (it has its own rows from the 1982 count), and
+# Yellow-bellied plus Red-naped until Red-naped was split in 1985. Move those
+# counts to the slash taxon that matches what the name meant at the time. The
+# species themselves are set to NA for those years in the corrections below.
+# Grebes: "Western Grebe" included Clark's until the 1985 split. The raw data
+# calls the lumped species "Western/Clark's Grebe" in 1962-1971 and "Western
+# Grebe" in the other years up to 1984; treat them all as the slash taxon.
+species_df <- species_df %>%
+  mutate(common_name = case_when(
+    common_name == "Western Grebe" & year <= 1984 ~ "Western/Clark's Grebe",
+    common_name == "Yellow-bellied Sapsucker" & year <= 1981 ~
+      "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
+    common_name == "Yellow-bellied Sapsucker" & year %in% 1982:1984 ~
+      "Yellow-bellied/Red-naped Sapsucker",
+    TRUE ~ common_name
+  ))
+
 # Merge older lumped names and spuhs into the species they now belong to,
 # as sum_ssp() did in the old script (scripts/old/1_CBC_data_fcn.R). Without
 # this, e.g. California Scrub-Jay would be 0 before 1996 because earlier
@@ -89,6 +108,8 @@ lumped_names <- tibble(
                "jay sp.",
                "Pacific/Winter Wren",
                "towhee sp.",
+               "screech-owl sp.",
+               "Selasphorus sp.",
                "Short-billed Dowitcher",
                # renames only: drop the old names in parentheses, as the old script did
                "American/Pacific Golden-Plover (Lesser Golden-Plover)",
@@ -103,6 +124,8 @@ lumped_names <- tibble(
                "Western Scrub-Jay",
                "Pacific Wren",
                "California Towhee",
+               "Western Screech-Owl", # reported as "screech-owl sp." 1961-1981
+               "Rufous/Allen's Hummingbird", # same birds under the older name; the only other Selasphorus here, Broad-tailed, has three single records
                "Short-billed/Long-billed Dowitcher", # all Short-billed go to the slash taxon, as in the old script
                "American/Pacific Golden-Plover",
                "Scripps's/Guadalupe Murrelet")
@@ -207,7 +230,11 @@ corrected_species <- c("American Crow", "Common Raven", "Northern Flicker (Yello
                        "California Thrasher", "White-crowned Sparrow",
                        "Cackling Goose", "Spotted Sandpiper", "Lesser Yellowlegs",
                        "Glaucous Gull", "Vaux's Swift", "Yellow-bellied Sapsucker",
-                       "Yellow-bellied/Red-naped Sapsucker", "Manx Shearwater")
+                       "Red-naped Sapsucker", "Red-breasted Sapsucker",
+                       "Yellow-bellied/Red-naped Sapsucker",
+                       "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
+                       "Western Grebe", "Clark's Grebe",
+                       "Manx Shearwater")
 missing_species <- setdiff(corrected_species, df$common_name)
 if (length(missing_species) > 0) {
   stop("Species to correct not found in df: ", paste(missing_species, collapse = ", "))
@@ -232,8 +259,21 @@ df$count[df$common_name == "Lesser Yellowlegs" & df$year == 1971] <- NA # Lehman
 df$count[df$common_name == "Glaucous Gull" & df$year == 1967] <- NA # Lehman doesn't mention this
 df$count[df$common_name == "Vaux's Swift" & df$year == 1976] <- NA # Lehman doesn't mention this
 
-df$count[df$common_name == "Yellow-bellied/Red-naped Sapsucker" & df$year %in% 1961:1985] <- df$count[df$common_name == "Yellow-bellied Sapsucker" & df$year %in% 1961:1985]
-df$count[df$common_name == "Yellow-bellied Sapsucker" & df$year %in% 1961:1985] <- NA # Lehman only mentions 12 records 1978-1994
+# Sapsuckers: the pre-split counts were moved to slash taxa above. A sapsucker
+# that could not be reported separately in a year is NA there, not 0. The two
+# Red-naped identified before the split (1981 and 1984) are kept.
+# Note: the old script moved Yellow-bellied to the two-way slash for all of
+# 1961-1985 (Lehman only mentions 12 records 1978-1994). The 1985 bird now
+# stays as Yellow-bellied, since all three were separate species by then.
+df$count[df$common_name == "Yellow-bellied Sapsucker" & df$year %in% 1961:1984] <- NA
+df$count[df$common_name == "Red-naped Sapsucker" & df$year %in% c(1961:1980, 1982:1983)] <- NA
+df$count[df$common_name == "Red-breasted Sapsucker" & df$year %in% 1961:1981] <- NA
+df$count[df$common_name == "Yellow-bellied/Red-naped Sapsucker" & df$year %in% 1961:1981] <- NA # part of the three-way slash then
+
+# Grebes: likewise, the pre-split counts were moved to Western/Clark's Grebe
+# above. The Clark's identified before the split (1983 and 1984) are kept.
+df$count[df$common_name == "Western Grebe" & df$year %in% 1961:1984] <- NA
+df$count[df$common_name == "Clark's Grebe" & df$year %in% 1961:1982] <- NA
 
 df <- df %>%
   filter(common_name != "Manx Shearwater") # No confirmed December records in Lehman
@@ -246,9 +286,30 @@ df <- df %>%
   ungroup()
 
 # Total species by year --------------------------------------------------------
+
+# Species certainly present in a year whose count was set to NA above because
+# the reported number was implausible. They count towards the total; their
+# graphs still show NA. This is a named list, not a rule: the sapsuckers and
+# grebes are also NA in the years before their splits, and stay out of the
+# total. Lesser Yellowlegs 1971 and Common Raven 1967 are left out because
+# the data can't show the species was there that year.
+present_count_unknown <- tribble(
+  ~common_name,          ~year,
+  "California Thrasher", 1979,
+  "Spotted Sandpiper",   1978
+)
+
+# Stop if a listed record isn't an NA in df, so the list can't go stale
+listed <- df %>% semi_join(present_count_unknown, by = c("common_name", "year"))
+if (nrow(listed) != nrow(present_count_unknown) || any(!is.na(listed$count))) {
+  stop("present_count_unknown has a record that is missing from df or not NA")
+}
+
 tot_sp_by_year <- df %>%
   filter(!common_name %in% extra_taxa$common_name) %>% # not species; excluded as in old 4_total_sp.R
-  filter(!is.na(count), count != 0) %>%
+  left_join(mutate(present_count_unknown, count_unknown = TRUE),
+            by = c("common_name", "year")) %>%
+  filter((!is.na(count) & count != 0) | !is.na(count_unknown)) %>%
   group_by(year) %>%
   summarize(tot_sp_by_year = n())
 
