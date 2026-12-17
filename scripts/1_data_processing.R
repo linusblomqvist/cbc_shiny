@@ -140,6 +140,7 @@ lumped_names <- tibble(
                "screech-owl sp.",
                "Selasphorus sp.",
                "Short-billed Dowitcher",
+               "Manx Shearwater",
                # renames only: drop the old names in parentheses, as the old script did
                "American/Pacific Golden-Plover (Lesser Golden-Plover)",
                "Scripps's/Guadalupe Murrelet (Xantus's Murrelet)"),
@@ -156,6 +157,7 @@ lumped_names <- tibble(
                "Western Screech-Owl", # reported as "screech-owl sp." 1961-1981
                "Rufous/Allen's Hummingbird", # same birds under the older name; the only other Selasphorus here, Broad-tailed, has three single records
                "Short-billed/Long-billed Dowitcher", # all Short-billed go to the slash taxon, as in the old script
+               "Black-vented Shearwater", # part of Manx until the early 1980s; all Manx here are from before that (1977-1981), and true Manx is extremely rare here
                "American/Pacific Golden-Plover",
                "Scripps's/Guadalupe Murrelet")
 )
@@ -271,8 +273,9 @@ corrected_species <- c("American Crow", "Common Raven", "Northern Flicker (Yello
                        "Yellow-bellied/Red-naped Sapsucker",
                        "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
                        "Western Grebe", "Clark's Grebe",
-                       "Dark-eyed Junco (Slate-colored)",
-                       "Manx Shearwater")
+                       "Scripps's Murrelet", "Pacific Golden-Plover",
+                       "Winter Wren", "Pacific Wren", "Cassin's Vireo", "Plumbeous Vireo",
+                       "Dark-eyed Junco (Slate-colored)")
 missing_species <- setdiff(corrected_species, df$common_name)
 if (length(missing_species) > 0) {
   stop("Species to correct not found in df: ", paste(missing_species, collapse = ", "))
@@ -313,12 +316,38 @@ df$count[df$common_name == "Yellow-bellied/Red-naped Sapsucker" & df$year %in% 1
 df$count[df$common_name == "Western Grebe" & df$year %in% 1961:1984] <- NA
 df$count[df$common_name == "Clark's Grebe" & df$year %in% 1961:1982] <- NA
 
+# Scripps's Murrelet: part of Xantus's Murrelet until the split in July 2012
+# (AOU 53rd supplement), so it could first be reported on the 2012 count.
+# Guadalupe Murrelet has no records here and so no series.
+df$count[df$common_name == "Scripps's Murrelet" & df$year %in% 1961:2011] <- NA
+
+# Pacific Golden-Plover: part of Lesser Golden-Plover until the split in July
+# 1993 (AOU 39th supplement), so it could first be reported on the 1993 count.
+# American Golden-Plover has no records here and so no series.
+df$count[df$common_name == "Pacific Golden-Plover" & df$year %in% 1961:1992] <- NA
+
+# Winter Wren: one species with Pacific Wren until the split in July 2010 (AOU
+# 51st supplement). Those birds are counted as Pacific Wren (see lumped_names).
+df$count[df$common_name == "Winter Wren" & df$year %in% 1961:2009] <- NA
+
+# One of the 2 birds on the 3 January 2009 count (2008) was a Winter Wren: it is
+# pictured in Audubon's report for that season (American Birds, 109th CBC), in
+# Lehman (Montecito, 3-21 January 2009), and accepted by the California Bird
+# Records Committee (35th report, record 2010-078).
+if (df$count[df$common_name == "Pacific Wren" & df$year == 2008] != 2) {
+  stop("The 2008 Pacific/Winter Wren count is no longer 2; check the Winter Wren correction")
+}
+df$count[df$common_name == "Winter Wren" & df$year == 2008] <- 1
+df$count[df$common_name == "Pacific Wren" & df$year == 2008] <- 1
+
+# Cassin's and Plumbeous Vireo: part of Solitary Vireo until the split in 1997
+# (AOU 41st supplement). The single birds identified before then are kept.
+df$count[df$common_name == "Cassin's Vireo" & df$year %in% setdiff(1961:1996, c(1987, 1988))] <- NA
+df$count[df$common_name == "Plumbeous Vireo" & df$year %in% setdiff(1961:1996, c(1986, 1987, 1989, 1994))] <- NA
+
 # The compiler's 2025 sheet lists "Dark-eyed Junco (Slate-colored/cismontanus)"
 # with no number, so whether there were any is unknown: NA, not 0
 df$count[df$common_name == "Dark-eyed Junco (Slate-colored)" & df$year == 2025] <- NA
-
-df <- df %>%
-  filter(common_name != "Manx Shearwater") # No confirmed December records in Lehman
 
 # Drop species with no birds in any year (count-week-only records are
 # reported as 0), as cbc_tidy_data_fcn() did in the old script
@@ -373,9 +402,9 @@ species_notes <- tribble(
 
   # Splits and lumps
   "Western/Clark's Grebe",
-  "Western and Clark's Grebe were counted as one species, 'Western Grebe,' until Clark's was split off in 1985. All of those birds, through 1984, are shown here. From 2006 on, this series is birds not identified as either species.",
+  "Western and Clark's Grebe were counted as one species, 'Western Grebe,' until Clark's was split off in 1985. All of those birds, through 1984, are shown here. From 1985 on, this series is birds not identified as either species. None were reported until 2006, possibly because unidentified birds were entered as Western Grebe.",
   "Western Grebe",
-  "Blank through 1984. Until Clark's Grebe was split off in 1985 the two were counted as one species, and those counts are shown under 'Western/Clark's Grebe.'",
+  "Blank through 1984. Until Clark's Grebe was split off in 1985 the two were counted as one species, and those counts are shown under 'Western/Clark's Grebe.' Counts from 1985 to 2005 may include some birds not identified to species.",
   "Clark's Grebe",
   "Counted as part of Western Grebe until it was split off in 1985. Earlier years are blank, except for birds identified as Clark's in 1983 and 1984. The combined counts through 1984 are shown under 'Western/Clark's Grebe.'",
   "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
@@ -388,6 +417,12 @@ species_notes <- tribble(
   "Counted as part of Yellow-bellied Sapsucker until it was split off in 1985. Earlier years are blank, except for single birds identified as Red-naped in 1981 and 1984. The combined counts are shown under 'Yellow-bellied/Red-naped/Red-breasted Sapsucker' (1961-1981) and 'Yellow-bellied/Red-naped Sapsucker' (1982-1984).",
   "Red-breasted Sapsucker",
   "Blank through 1981. It was first reported separately in 1982; before that it was counted as part of Yellow-bellied Sapsucker, and those counts are shown under 'Yellow-bellied/Red-naped/Red-breasted Sapsucker.'",
+  "Winter Wren",
+  "Counted as one species with Pacific Wren until 2010. Years through 2009 are blank, except for one bird in 2008 (the count on 3 January 2009), which was photographed and accepted by the California Bird Records Committee. All others from those years are shown under Pacific Wren.",
+  "Cassin's Vireo",
+  "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Cassin's in 1987 and 1988. Four birds reported only as Solitary Vireo (one each in 1966, 1979, 1980 and 1983) are not shown.",
+  "Plumbeous Vireo",
+  "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Plumbeous in 1986, 1987, 1989 and 1994. Four birds reported only as Solitary Vireo (one each in 1966, 1979, 1980 and 1983) are not shown.",
   "Cackling Goose",
   "Blank before 2004, when it was split from Canada Goose.",
 
@@ -405,7 +440,9 @@ species_notes <- tribble(
   "Bell's Sparrow",
   "All records were reported as Sage Sparrow, since split into Sagebrush and Bell's Sparrow. They are counted here as Bell's.",
   "Pacific Wren",
-  "Birds listed as 'Pacific/Winter Wren' in the Audubon data are counted here: all records through 2009, before the two were split, and one bird in 2022.",
+  "Birds listed as 'Pacific/Winter Wren' in the Audubon data are counted here: all records through 2009, before the two were split, and one bird in 2022. One of the two birds reported in 2008 was a Winter Wren and is shown there.",
+  "Black-vented Shearwater",
+  "Includes 43 birds reported as Manx Shearwater in 1977, 1978, 1979 and 1981. Black-vented was counted as part of Manx Shearwater until the early 1980s, and Manx is extremely rare here, so they are assumed to be Black-vented.",
   "Wilson's Snipe",
   "Birds listed as 'Wilson's/Common Snipe' in the Audubon data (through 2001, before the two were split) are counted here.",
   "White-faced Ibis",
@@ -419,9 +456,13 @@ species_notes <- tribble(
   "Short-billed/Long-billed Dowitcher",
   "Includes every bird reported as Short-billed Dowitcher (17 years between 1961 and 1981), because Lehman's Birds of Santa Barbara County considers misidentification likely, as well as dowitchers not identified to species.",
   "American/Pacific Golden-Plover",
-  "Birds reported as Lesser Golden-Plover, before it was split into American and Pacific Golden-Plover.",
+  "Through 1992, this series is birds reported as Lesser Golden-Plover, which was split into American and Pacific Golden-Plover in 1993. From 1993 on, it is birds not identified as either species. None have been reported so far.",
+  "Pacific Golden-Plover",
+  "Blank through 1992. Until 1993 it was counted as part of Lesser Golden-Plover, and those birds are shown under 'American/Pacific Golden-Plover.'",
   "Scripps's/Guadalupe Murrelet",
-  "Birds reported as Xantus's Murrelet, before it was split into Scripps's and Guadalupe Murrelet.",
+  "Through 2011, this series is birds reported as Xantus's Murrelet, which was split into Scripps's and Guadalupe Murrelet in 2012. From 2012 on, it is birds not identified as either species. None have been reported so far.",
+  "Scripps's Murrelet",
+  "Blank through 2011. Until 2012 it was counted as part of Xantus's Murrelet, and those birds are shown under 'Scripps's/Guadalupe Murrelet.'",
   "Iceland Gull",
   "All records through 2024 were reported as Thayer's Gull, which was merged into Iceland Gull in 2017.",
 

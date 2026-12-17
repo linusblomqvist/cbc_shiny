@@ -68,12 +68,19 @@ server <- function(input, output, session) {
   # Fill in the spot for the trendline plot
   output$trendline <- renderPlotly({
     validate(need(input$species, "Start typing a species name in the Species box to see its numbers on the count over the years."))
+    species_df <- df %>%
+      filter(common_name == input$species) %>%
+      arrange(year)
+    # Years with a count but blanks on both sides: the line can't show them
+    lone_years <- species_df %>%
+      filter(!is.na(count), is.na(lag(count)), is.na(lead(count)))
+    
     ggplotly(
-      df %>%
-        filter(common_name == input$species) %>%
+      species_df %>%
         ggplot(aes(x = year, y = count, group = 1)) +
         labs(title = input$species) +
         geom_line(size = 0.5) +
+        geom_point(data = lone_years, size = 1) +
         theme_bw() +
         scale_x_continuous(breaks = seq(min(df$year, na.rm = TRUE), max(df$year, na.rm = TRUE), 10),
                            minor_breaks = seq(min(df$year, na.rm = TRUE), max(df$year, na.rm = TRUE), 1)) +
