@@ -8,6 +8,7 @@ df <- readRDS("sb_cbc_df.rds")
 df_effort <- readRDS("df_effort.rds")
 tot_count_by_year <- readRDS("tot_count_by_year.rds")
 tot_sp <- readRDS("tot_sp_df.rds")
+species_notes <- readRDS("species_notes.rds")
 
 # Define a server for the Shiny app
 server <- function(input, output, session) {
@@ -56,6 +57,16 @@ server <- function(input, output, session) {
     )
   })
   
+  # Note under the plot, for species whose numbers have been adjusted
+  # (written in scripts/1_data_processing.R). Nothing is shown for the rest.
+  output$species_note <- renderUI({
+    req(input$species)
+    note <- species_notes$note[species_notes$common_name == input$species]
+    if (length(note) == 0) return(NULL)
+    tags$p(tags$strong("Note: "), note,
+           style = "margin-top: 15px; color: #555555;")
+  })
+
   # Effort plot
   output$effort <- renderPlotly({
     ggplotly(

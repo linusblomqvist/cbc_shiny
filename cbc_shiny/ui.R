@@ -27,7 +27,9 @@ ui <- navbarPage("Santa Barbara CBC", theme = shinytheme("flatly"),
                             
                             # Create a spot for the barplot
                             mainPanel(
-                              plotlyOutput("trendline")
+                              plotlyOutput("trendline"),
+                              # Shown only for species with adjusted numbers
+                              uiOutput("species_note")
                             )
                           )
                  ),
@@ -43,7 +45,7 @@ ui <- navbarPage("Santa Barbara CBC", theme = shinytheme("flatly"),
                  
                  tabPanel("Data processing",
                           HTML("<p>Data from National Audubon Society (<a href = https://netapp.audubon.org/CBCObservation/Historical/ResultsByCount.aspx>here</a>). Web app by Linus Blomqvist (code <a href = https://github.com/linusblomqvist/cbc_shiny>here</a>).<br><br>
-                         The raw data have been adjusted in several ways:<br>
+                         The raw data have been adjusted in several ways. Species affected by a specific adjustment have a note under their graph.<br>
 <ul>
 <li>Species names and order follow the ABA Checklist (version 8.18). Species have been renamed following taxonomic changes, so what is referred to as 'Cattle Egret' in the raw data has been renamed 'Western Cattle-Egret.' In similar fashion, 'Pacific-slope/Cordilleran Flycatcher (Western Flycatcher)' has been merged with 'Pacific-slope Flycatcher' into the current 'Western Flycatcher.'</li>
 <li>Subspecies (or subspecies groups) have been merged with the species. For example, Northern Flicker (Red-shafted) has been folded into Northern Flicker. Four groups are shown separately instead and not included in their species: Northern Flicker (Yellow-shafted), Dark-eyed Junco (Slate-colored), Dark-eyed Junco (Gray-headed) and Green-winged Teal (Eurasian).</li>

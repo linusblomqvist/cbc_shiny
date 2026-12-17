@@ -318,6 +318,119 @@ tot_sp_df <- data.frame(year = years)
 tot_sp_df <- tot_sp_df %>%
   left_join(tot_sp_by_year, by = "year")
 
+# Species notes ----------------------------------------------------------------
+
+# Short notes shown under a species' graph in the app, one per series that the
+# steps above change: splits and lumps, merged names, subspecies groups shown
+# separately, and corrected records. Each note describes what this script does
+# to that series, so update the note when the code changes. Plain renames
+# (name_fixes) have no note, except Iceland Gull, where the old name says
+# which birds they were.
+species_notes <- tribble(
+  ~common_name, ~note,
+
+  # Splits and lumps
+  "Western/Clark's Grebe",
+  "Western and Clark's Grebe were counted as one species, 'Western Grebe,' until Clark's was split off in 1985. All of those birds, through 1984, are shown here. From 2006 on, this series is birds not identified as either species.",
+  "Western Grebe",
+  "Blank through 1984. Until Clark's Grebe was split off in 1985 the two were counted as one species, and those counts are shown under 'Western/Clark's Grebe.'",
+  "Clark's Grebe",
+  "Counted as part of Western Grebe until it was split off in 1985. Earlier years are blank, except for birds identified as Clark's in 1983 and 1984. The combined counts through 1984 are shown under 'Western/Clark's Grebe.'",
+  "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
+  "Through 1981 these three were counted as one species, 'Yellow-bellied Sapsucker.' All birds reported under that name from 1961 to 1981 are shown here.",
+  "Yellow-bellied/Red-naped Sapsucker",
+  "From 1982 to 1984 Red-breasted Sapsucker was reported separately but Red-naped was not yet split off, so birds reported as 'Yellow-bellied Sapsucker' in those years are shown here. Blank through 1981, when all three were counted together (see 'Yellow-bellied/Red-naped/Red-breasted Sapsucker'). The 2013 bird was reported as not identified to species.",
+  "Yellow-bellied Sapsucker",
+  "Blank through 1984. Until then the name 'Yellow-bellied Sapsucker' also covered Red-naped Sapsucker and, through 1981, Red-breasted Sapsucker. Those counts are shown under 'Yellow-bellied/Red-naped/Red-breasted Sapsucker' (1961-1981) and 'Yellow-bellied/Red-naped Sapsucker' (1982-1984).",
+  "Red-naped Sapsucker",
+  "Counted as part of Yellow-bellied Sapsucker until it was split off in 1985. Earlier years are blank, except for single birds identified as Red-naped in 1981 and 1984. The combined counts are shown under 'Yellow-bellied/Red-naped/Red-breasted Sapsucker' (1961-1981) and 'Yellow-bellied/Red-naped Sapsucker' (1982-1984).",
+  "Red-breasted Sapsucker",
+  "Blank through 1981. It was first reported separately in 1982; before that it was counted as part of Yellow-bellied Sapsucker, and those counts are shown under 'Yellow-bellied/Red-naped/Red-breasted Sapsucker.'",
+  "Cackling Goose",
+  "Blank before 2004, when it was split from Canada Goose.",
+
+  # Merged names
+  "Western Screech-Owl",
+  "Birds listed as 'screech-owl sp.' in the Audubon data (every year through 1981) are counted here.",
+  "California Scrub-Jay",
+  "Birds listed as 'jay sp.' in the Audubon data (through 1995) and as Western Scrub-Jay (from 1996) are counted here.",
+  "California Towhee",
+  "Birds listed as 'towhee sp.' in the Audubon data (through 1988) are counted here.",
+  "Spotted Towhee",
+  "Birds reported as Rufous-sided Towhee (through 1985) are counted here.",
+  "Oak Titmouse",
+  "Birds reported as Plain Titmouse (through 1996) are counted here.",
+  "Bell's Sparrow",
+  "All records were reported as Sage Sparrow, since split into Sagebrush and Bell's Sparrow. They are counted here as Bell's.",
+  "Pacific Wren",
+  "Birds listed as 'Pacific/Winter Wren' in the Audubon data are counted here: all records through 2009, before the two were split, and one bird in 2022.",
+  "Wilson's Snipe",
+  "Birds listed as 'Wilson's/Common Snipe' in the Audubon data (through 2001, before the two were split) are counted here.",
+  "White-faced Ibis",
+  "Includes 15 birds reported as 'Glossy/White-faced Ibis' in 2016.",
+  "Western Flycatcher",
+  "Includes birds reported as Pacific-slope Flycatcher and as 'Pacific-slope/Cordilleran Flycatcher.' The two were merged back into Western Flycatcher in 2023.",
+  "Tropical Kingbird",
+  "Includes 3 birds reported as 'Tropical/Couch's Kingbird' in 1971.",
+  "Rufous/Allen's Hummingbird",
+  "Birds not identified as either Rufous or Allen's Hummingbird. Includes those listed as 'Selasphorus sp.' in the Audubon data, the name used in most years.",
+  "Short-billed/Long-billed Dowitcher",
+  "Includes every bird reported as Short-billed Dowitcher (17 years between 1961 and 1981), because Lehman's Birds of Santa Barbara County considers misidentification likely, as well as dowitchers not identified to species.",
+  "American/Pacific Golden-Plover",
+  "Birds reported as Lesser Golden-Plover, before it was split into American and Pacific Golden-Plover.",
+  "Scripps's/Guadalupe Murrelet",
+  "Birds reported as Xantus's Murrelet, before it was split into Scripps's and Guadalupe Murrelet.",
+  "Iceland Gull",
+  "All records were reported as Thayer's Gull, which was merged into Iceland Gull in 2017.",
+
+  # Subspecies groups shown separately
+  "Northern Flicker",
+  "Does not include birds reported as Yellow-shafted, which are shown separately. The exception is 1967, when 230 Yellow-shafted and no other flickers were reported: they are counted here.",
+  "Northern Flicker (Yellow-shafted)",
+  "Shown separately and not included in Northern Flicker. 1967 is blank: the 230 reported that year, with no other flickers, are counted as Northern Flicker.",
+  "Dark-eyed Junco",
+  "Does not include birds reported as Slate-colored or Gray-headed, which are shown separately.",
+  "Dark-eyed Junco (Slate-colored)",
+  "Shown separately and not included in Dark-eyed Junco.",
+  "Dark-eyed Junco (Gray-headed)",
+  "Shown separately and not included in Dark-eyed Junco.",
+  "Green-winged Teal",
+  "Does not include birds reported as Eurasian, which are shown separately.",
+  "Green-winged Teal (Eurasian)",
+  "Shown separately and not included in Green-winged Teal.",
+
+  # Corrected records
+  "American Crow",
+  "In 1967, 450 Common Ravens and no American Crows were reported. They are counted here as American Crows.",
+  "Common Raven",
+  "1967 is blank: the 450 reported that year, with no American Crows, are counted as American Crow.",
+  "Orange-crowned Warbler",
+  "The 2020 count (288) is from the local count compiler. The Audubon data has no record for that year.",
+  "White-crowned Sparrow",
+  "The 2020 count (1,728) is from the local count compiler. The Audubon data has 48.",
+  "California Thrasher",
+  "1979 is blank: the 900 reported that year are treated as an error. The species still counts towards that year's total species.",
+  "Spotted Sandpiper",
+  "1978 is blank: the 190 reported that year are probably incorrect according to Lehman's Birds of Santa Barbara County. The species still counts towards that year's total species.",
+  "Lesser Yellowlegs",
+  "1971 is blank: the 21 reported that year are probably incorrect according to Lehman's Birds of Santa Barbara County.",
+  "Glaucous Gull",
+  "1967 is blank: the 19 reported that year are treated as an error.",
+  "Vaux's Swift",
+  "1976 is blank: the 35 reported that year are treated as an error."
+)
+
+# Stop if a note names a series that isn't in df (e.g. after a name change) or
+# a series has two notes, so a note can't be orphaned or shadowed
+orphan_notes <- setdiff(species_notes$common_name, df$common_name)
+if (length(orphan_notes) > 0) {
+  stop("Species notes for series not in df: ", paste(orphan_notes, collapse = ", "))
+}
+if (anyDuplicated(species_notes$common_name) > 0) {
+  stop("More than one note for: ",
+       paste(unique(species_notes$common_name[duplicated(species_notes$common_name)]), collapse = ", "))
+}
+
 # Total individuals by year ----------------------------------------------------
 
 # From the raw data, as in the old 5_total_count.R: every individual reported,
@@ -349,3 +462,4 @@ saveRDS(df, "cbc_shiny/sb_cbc_df.rds")
 saveRDS(tot_sp_df, "cbc_shiny/tot_sp_df.rds")
 saveRDS(tot_count_by_year, "cbc_shiny/tot_count_by_year.rds")
 saveRDS(effort_df, "cbc_shiny/df_effort.rds")
+saveRDS(species_notes, "cbc_shiny/species_notes.rds")
