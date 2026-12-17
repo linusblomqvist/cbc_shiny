@@ -9,10 +9,12 @@ df_effort <- readRDS("df_effort.rds")
 tot_count_by_year <- readRDS("tot_count_by_year.rds")
 tot_sp <- readRDS("tot_sp_df.rds")
 
-ui <- navbarPage("Santa Barbara CBC", theme = shinytheme("flatly"),
+# Each tab's value is its name in the URL, e.g. "?tab=effort" (see server.R).
+# Changing one breaks existing links to that tab.
+ui <- navbarPage("Santa Barbara CBC", id = "tab", theme = shinytheme("flatly"),
                  tags$head(includeHTML("google-analytics.Rhtml")),
                  
-                 tabPanel(title = "Count by species",
+                 tabPanel(title = "Count by species", value = "count-by-species",
                           sidebarLayout(      
                             # Define the sidebar with one input
                             sidebarPanel(
@@ -34,16 +36,16 @@ ui <- navbarPage("Santa Barbara CBC", theme = shinytheme("flatly"),
                           )
                  ),
                  
-                 tabPanel("Effort",
+                 tabPanel("Effort", value = "effort",
                           plotlyOutput("effort")),
                  
-                 tabPanel("Total species",
+                 tabPanel("Total species", value = "total-species",
                           plotlyOutput("tot_sp")),
                  
-                 tabPanel("Total # individuals",
+                 tabPanel("Total # individuals", value = "total-individuals",
                           plotlyOutput("tot_count")),
                  
-                 tabPanel("Data processing",
+                 tabPanel("Data processing", value = "data-processing",
                           HTML("<p>Data from National Audubon Society (<a href = https://netapp.audubon.org/CBCObservation/Historical/ResultsByCount.aspx>here</a>). Web app by Linus Blomqvist (code <a href = https://github.com/linusblomqvist/cbc_shiny>here</a>).<br><br>
                          The raw data have been adjusted in several ways. Species affected by a specific adjustment have a note under their graph.<br>
 <ul>

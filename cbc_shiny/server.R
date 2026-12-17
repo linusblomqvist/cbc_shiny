@@ -10,32 +10,60 @@ tot_count_by_year <- readRDS("tot_count_by_year.rds")
 tot_sp <- readRDS("tot_sp_df.rds")
 species_notes <- readRDS("species_notes.rds")
 
+# The tabs' names in the URL (the tabPanel values in ui.R). The first is the default.
+tabs <- c("count-by-species", "effort", "total-species", "total-individuals", "data-processing")
+
 # Define a server for the Shiny app
 server <- function(input, output, session) {
   
-  # Pre-select species if provided in the query string
-  observe({
+  # The address bar shows the tab and, on the "Count by species" tab, the species:
+  # "?tab=count-by-species&species=Willet" or "?tab=effort". Links with only a
+  # species ("?species=Willet", used by the bosbc app) also work.
+  # These hold what the address bar currently says, so that the observers below
+  # can tell a change made by the user from one that came from the URL.
+  url_tab <- reactiveVal(tabs[1])
+  url_species <- reactiveVal("")
+  
+  # Address bar -> app: on page load and on the browser's back/forward buttons
+  observeEvent(session$clientData$url_search, {
     query <- parseQueryString(session$clientData$url_search)
-    if (!is.null(query$species) && query$species %in% df$common_name) {
-      updateSelectInput(session, "species", selected = query$species)
+    
+    tab <- query$tab
+    if (is.null(tab) || !tab %in% tabs) tab <- tabs[1]
+    url_tab(tab)
+    updateNavbarPage(session, "tab", selected = tab)
+    
+    # On the other tabs the Species box is left as it is, for when the user returns
+    if (tab == "count-by-species") {
+      species <- query$species
+      if (is.null(species) || !species %in% df$common_name) species <- ""
+      url_species(species)
+      updateSelectizeInput(session, "species", selected = species)
     }
   })
   
-  # Generate a shareable URL dynamically
-  output$app_url <- renderUI({
-    req(input$species)  # Ensure a species is selected
-    
-    # Build the current full URL with query parameter
-    full_url <- paste0(
-      session$clientData$url_protocol, "://",
-      session$clientData$url_hostname,
-      session$clientData$url_pathname,
-      "?species=", URLencode(input$species)
-    )
-    
-    # Display the URL as a clickable hyperlink
-    tags$a(href = full_url, target = "_blank", full_url)
-  })
+  # App -> address bar: each tab or species selected gets its own URL and history entry
+  push_url <- function() {
+    query <- paste0("?tab=", input$tab)
+    if (input$tab == "count-by-species" && input$species != "") {
+      query <- paste0(query, "&species=", URLencode(input$species, reserved = TRUE))
+    }
+    updateQueryString(query, mode = "push")
+  }
+  
+  observeEvent(input$tab, {
+    if (input$tab == url_tab()) return()
+    url_tab(input$tab)
+    push_url()
+  }, ignoreInit = TRUE)
+  
+  # Nothing happens while the box is empty, so clearing it to type a new name
+  # doesn't add a blank page to the browser history.
+  observeEvent(input$species, {
+    if (input$species == "" || input$species == url_species()) return()
+    url_species(input$species)
+    push_url()
+  }, ignoreInit = TRUE)
   
   # Fill in the spot for the trendline plot
   output$trendline <- renderPlotly({
