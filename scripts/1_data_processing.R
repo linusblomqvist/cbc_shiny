@@ -587,7 +587,7 @@ species_notes <- tribble(
   "Ring-billed Gull",
   "1966 is blank: the 2,100 reported that year were 'likely in error' according to Lehman's Birds of Santa Barbara County. The species still counts towards that year's total species. This casts some doubt on the 2,000 reported in 1965, which Lehman does not mention and which are shown as reported.",
   "Double-crested Cormorant",
-  "1962 and 1979 are blank: the 1,200 and 1,049 reported in those years 'were probably in error and partly involved misidentified Brandt's Cormorants' according to Lehman's Birds of Santa Barbara County. The species still counts towards those years' total species. This casts some doubt on the 1,000 reported in 1965, which Lehman does not mention and which are shown as reported.",
+  "1962 and 1979 are blank: the 1,200 and 1,049 reported in those years 'were probably in error and partly involved misidentified Brandt's Cormorants' according to Lehman's Birds of Santa Barbara County. The species still counts towards those years' total species. This casts some doubt on the 1,000 reported in each of 1965 and 1966, which Lehman does not mention and which are shown as reported.",
   "Common Tern",
   "1963, 1965, 1966, 1969, 1971 and 1975 are blank. According to Lehman's Birds of Santa Barbara County, only a few winter records were adequately documented and most, if not all, of the others 'likely involved Forster's Terns.' The birds reported in those years (between 1 and 7) are not counted towards total species. Lehman accepts records on the count days of 1974 and 1995 and in the winter of 1990-91. Those counts are shown as reported, though his record may not cover all 4 birds of 1974.",
   "Black-chinned Hummingbird",
