@@ -268,14 +268,16 @@ corrected_species <- c("American Crow", "Common Raven", "Northern Flicker (Yello
                        "Orange-crowned Warbler",
                        "California Thrasher", "White-crowned Sparrow",
                        "Cackling Goose", "Spotted Sandpiper", "Lesser Yellowlegs",
-                       "Glaucous Gull", "Vaux's Swift", "Yellow-bellied Sapsucker",
+                       "Glaucous Gull", "Glaucous-winged Gull", "Vaux's Swift", "Yellow-bellied Sapsucker",
                        "Red-naped Sapsucker", "Red-breasted Sapsucker",
                        "Yellow-bellied/Red-naped Sapsucker",
                        "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
                        "Western Grebe", "Clark's Grebe",
                        "Scripps's Murrelet", "Pacific Golden-Plover",
                        "Winter Wren", "Pacific Wren", "Cassin's Vireo", "Plumbeous Vireo",
-                       "Dark-eyed Junco (Slate-colored)")
+                       "Dark-eyed Junco (Slate-colored)",
+                       "American Herring Gull", "Ring-billed Gull", "Double-crested Cormorant",
+                       "Common Tern", "Black-chinned Hummingbird", "Ash-throated Flycatcher")
 missing_species <- setdiff(corrected_species, df$common_name)
 if (length(missing_species) > 0) {
   stop("Species to correct not found in df: ", paste(missing_species, collapse = ", "))
@@ -311,9 +313,61 @@ df$count[df$common_name == "California Thrasher" & df$year == 1979] <- NA # was 
 # this turns "none seen" into "no data".
 df$count[df$common_name == "Cackling Goose" & df$year %in% 1961:2003] <- NA
 df$count[df$common_name == "Spotted Sandpiper" & df$year == 1978] <- NA # Lehman: "doubtfully correct"
+df$count[df$common_name == "Glaucous-winged Gull" & df$year == 1963] <- NA # was 240; Lehman: "very likely in error"
 df$count[df$common_name == "Lesser Yellowlegs" & df$year == 1971] <- NA # Lehman: past reports of large numbers on the count "almost certainly erroneous"
-df$count[df$common_name == "Glaucous Gull" & df$year == 1967] <- NA # not in Lehman, who calls 5 in one area "an unprecedented concentration"
+# Glaucous Gull 1967: 19 reported and no Glaucous-winged Gull (38 in 1966, 64
+# in 1968). Lehman has no such record and calls 5 Glaucous Gulls in one area
+# "an unprecedented concentration", so they look like Glaucous-winged entered
+# under the wrong name, like the ravens and flickers of the same count.
+if (df$count[df$common_name == "Glaucous-winged Gull" & df$year == 1967] != 0) {
+  stop("Glaucous-winged Gull now has a 1967 count; check the Glaucous Gull correction")
+}
+df$count[df$common_name == "Glaucous-winged Gull" & df$year == 1967] <- df$count[df$common_name == "Glaucous Gull" & df$year == 1967]
+df$count[df$common_name == "Glaucous Gull" & df$year == 1967] <- NA
 df$count[df$common_name == "Vaux's Swift" & df$year == 1976] <- NA # not among the winter records Lehman lists
+
+# More records that Lehman rejects, found by going through every mention of
+# the Santa Barbara count in Birds of Santa Barbara County (December 2026).
+# `was` is the count in the Audubon data; the species notes quote Lehman.
+# - Gulls and cormorants: he calls the count an error or probably one.
+# - Common Tern, Black-chinned Hummingbird, Ash-throated Flycatcher: winter
+#   reports he does not accept. The years kept are those with a bird he lists
+#   as documented on or around the count day.
+# Counts he only hints at doubting ("if correct") are left as reported, with a
+# note: see "Doubted but unchanged" in species_notes.
+lehman_rejected <- tribble(
+  ~common_name,                ~year, ~was,
+  "American Herring Gull",     1966,  140,  # "certainly in error"
+  "Ring-billed Gull",          1966,  2100, # "likely in error"
+  "Double-crested Cormorant",  1962,  1200, # "probably in error", partly Brandt's
+  "Double-crested Cormorant",  1979,  1049,
+  "Common Tern",               1963,  1,    # others "likely involved Forster's Terns"
+  "Common Tern",               1965,  7,
+  "Common Tern",               1966,  5,
+  "Common Tern",               1969,  1,
+  "Common Tern",               1971,  1,
+  "Common Tern",               1975,  2,
+  "Black-chinned Hummingbird", 1971,  1,    # only the January 1982 bird is documented
+  "Black-chinned Hummingbird", 1974,  2,
+  "Ash-throated Flycatcher",   1963,  2,    # no documented bird for these counts
+  "Ash-throated Flycatcher",   1966,  1,
+  "Ash-throated Flycatcher",   1969,  1
+)
+# Stop if a count is no longer what the notes say it was
+for (i in seq_len(nrow(lehman_rejected))) {
+  is_record <- df$common_name == lehman_rejected$common_name[i] & df$year == lehman_rejected$year[i]
+  if (!isTRUE(df$count[is_record] == lehman_rejected$was[i])) {
+    stop("Count has changed: ", lehman_rejected$common_name[i], " ", lehman_rejected$year[i])
+  }
+  df$count[is_record] <- NA
+}
+
+# Ash-throated Flycatcher 1972: 2 reported, but Lehman gives "only 1
+# individual" for that count day (23 December 1972)
+if (df$count[df$common_name == "Ash-throated Flycatcher" & df$year == 1972] != 2) {
+  stop("The 1972 Ash-throated Flycatcher count is no longer 2; check the correction")
+}
+df$count[df$common_name == "Ash-throated Flycatcher" & df$year == 1972] <- 1
 
 # Sapsuckers: the pre-split counts were moved to slash taxa above. A sapsucker
 # that could not be reported separately in a year is NA there, not 0. The two
@@ -378,11 +432,18 @@ df <- df %>%
 # graphs still show NA. This is a named list, not a rule: the sapsuckers and
 # grebes are also NA in the years before their splits, and stay out of the
 # total. Lesser Yellowlegs 1971 and Common Raven 1967 are left out because
-# the data can't show the species was there that year.
+# the data can't show the species was there that year, and so are the winter
+# Common Terns, Black-chinned Hummingbirds and Ash-throated Flycatchers that
+# Lehman does not accept, where the bird's presence is what is in doubt.
 present_count_unknown <- tribble(
-  ~common_name,          ~year,
-  "California Thrasher", 1979,
-  "Spotted Sandpiper",   1978
+  ~common_name,              ~year,
+  "California Thrasher",      1979,
+  "Spotted Sandpiper",        1978,
+  "Glaucous-winged Gull",     1963, # a regular winter gull, counted in all the years around it
+  "American Herring Gull",    1966, # likewise regular; only the number is doubted
+  "Ring-billed Gull",         1966,
+  "Double-crested Cormorant", 1962,
+  "Double-crested Cormorant", 1979
 )
 
 # Stop if a listed record isn't an NA in df, so the list can't go stale
@@ -411,8 +472,8 @@ tot_sp_df <- tot_sp_df %>%
 # separately, and corrected records. Each note describes what this script does
 # to that series, so update the note when the code changes. Plain renames
 # (name_fixes) have no note, except Iceland Gull, where the old name says
-# which birds they were. European Starling is the one note on a series the
-# script leaves alone: it passes on Lehman's doubt about a count shown as
+# which birds they were. The notes under "Doubted but unchanged" are on counts
+# the script leaves alone: they pass on Lehman's doubt about a count shown as
 # reported.
 species_notes <- tribble(
   ~common_name, ~note,
@@ -495,7 +556,7 @@ species_notes <- tribble(
   "Dark-eyed Junco (Gray-headed)",
   "Shown separately and not included in Dark-eyed Junco.",
   "Green-winged Teal",
-  "Does not include birds reported as Eurasian, which are shown separately.",
+  "Does not include birds reported as Eurasian, which are shown separately. The 1969 count (590) is shown as reported; it is far above the highest count listed in Lehman's Birds of Santa Barbara County (245, in 1977), which does not mention it.",
   "Green-winged Teal (Eurasian)",
   "Shown separately and not included in Green-winged Teal.",
 
@@ -515,13 +576,42 @@ species_notes <- tribble(
   "Lesser Yellowlegs",
   "1971 is blank. The 21 reported that year are far more than in any other year (at most 4), and Lehman's Birds of Santa Barbara County calls past reports of large numbers on Santa Barbara counts 'almost certainly erroneous.'",
   "Glaucous Gull",
-  "1967 is blank: the 19 reported that year do not appear in Lehman's Birds of Santa Barbara County, which calls 5 in one area 'an unprecedented concentration,' so they are likely an error.",
+  "1967 is blank: the 19 reported that year, with no Glaucous-winged Gulls, are counted as Glaucous-winged Gull. They do not appear in Lehman's Birds of Santa Barbara County, which calls 5 in one area 'an unprecedented concentration.'",
+  "Glaucous-winged Gull",
+  "1963 is blank: the 240 reported that year are 'very likely in error' according to Lehman's Birds of Santa Barbara County. The species still counts towards that year's total species. This casts some doubt on the 190 reported in 1964, which Lehman does not mention and which are shown as reported. In 1967, 19 Glaucous Gulls and no Glaucous-winged Gulls were reported; they are counted here as Glaucous-winged Gulls.",
   "Vaux's Swift",
   "1976 is blank: the 35 reported that year are not among the winter records listed in Lehman's Birds of Santa Barbara County, so they were seemingly treated as an error there.",
 
+  "American Herring Gull",
+  "1966 is blank: the 140 reported that year are 'certainly in error' according to Lehman's Birds of Santa Barbara County, which says counts usually find fewer than 12. The species still counts towards that year's total species.",
+  "Ring-billed Gull",
+  "1966 is blank: the 2,100 reported that year were 'likely in error' according to Lehman's Birds of Santa Barbara County. The species still counts towards that year's total species. This casts some doubt on the 2,000 reported in 1965, which Lehman does not mention and which are shown as reported.",
+  "Double-crested Cormorant",
+  "1962 and 1979 are blank: the 1,200 and 1,049 reported in those years 'were probably in error and partly involved misidentified Brandt's Cormorants' according to Lehman's Birds of Santa Barbara County. The species still counts towards those years' total species. This casts some doubt on the 1,000 reported in 1965, which Lehman does not mention and which are shown as reported.",
+  "Common Tern",
+  "1963, 1965, 1966, 1969, 1971 and 1975 are blank. According to Lehman's Birds of Santa Barbara County, only a few winter records were adequately documented and most, if not all, of the others 'likely involved Forster's Terns.' The birds reported in those years (between 1 and 7) are not counted towards total species. Lehman accepts records on the count days of 1974 and 1995 and in the winter of 1990-91. Those counts are shown as reported, though his record may not cover all 4 birds of 1974.",
+  "Black-chinned Hummingbird",
+  "1971 and 1974 are blank: according to Lehman's Birds of Santa Barbara County, only one winter record has been 'properly documented,' a bird in Hope Ranch from 2 January to 20 February 1982, which matches the one shown for 1981 (the count on 2 January 1982). The birds reported in 1971 (1) and 1974 (2) are not counted towards total species.",
+  "Ash-throated Flycatcher",
+  "1963, 1966 and 1969 are blank: Lehman's Birds of Santa Barbara County says many winter reports 'lack sufficient details' and lists no documented bird for those counts, when 2, 1 and 1 were reported. They are not counted towards total species. 1972 is shown as 1, not the 2 reported, because Lehman gives 'only 1 individual' for that count day. In 1974, 2 were reported and he lists one. The counts from 1975 on are consistent with the wintering birds he lists.",
+
   # Doubted but unchanged
   "European Starling",
-  "The 1964 count (10,000) is shown as reported. In Birds of Santa Barbara County, Lehman expresses some skepticism about it, noting that it would be 'a very high count if correct.'"
+  "The 1964 count (10,000) is shown as reported. In Birds of Santa Barbara County, Lehman expresses some skepticism about it, noting that it would be 'a very high count if correct.'",
+  "Pelagic Cormorant",
+  "The 1965 count (57) is shown as reported. Lehman's Birds of Santa Barbara County says it 'may be in error and have partly involved misidentified Brandt's Cormorants.'",
+  "Western Gull",
+  "The 1966 count (4,900) is shown as reported. Lehman's Birds of Santa Barbara County says it 'would be exceptional if correct' and gives 1,800 as the highest count otherwise, though the Audubon data has more than that in a number of other years.",
+  "American Coot",
+  "The 1965 count (6,000) is shown as reported. Lehman's Birds of Santa Barbara County says it 'may or may not be correct.'",
+  "Dunlin",
+  "The 1972 and 1977 counts (117 and 147) are shown as reported. Lehman's Birds of Santa Barbara County cites them with the caveat 'if correct.'",
+  "Least Sandpiper",
+  "The 1977 count (471) is shown as reported. Lehman's Birds of Santa Barbara County says it 'would be exceptionally high if correct.'",
+  "Hooded Oriole",
+  "The 1971 count (4) is shown as reported. Lehman's Birds of Santa Barbara County calls it 'somewhat suspect': before the 1970s yellowish orioles in winter were mostly reported as Hooded, and many such birds are in fact Orchard Orioles.",
+  "Allen's Hummingbird",
+  "According to Lehman's Birds of Santa Barbara County, many birds reported as Allen's on recent counts were not adult males but female and immature Rufous/Allen's Hummingbirds. This makes recent trends harder to read, although numbers have clearly increased greatly."
 )
 
 # Stop if a note names a series that isn't in df (e.g. after a name change) or
@@ -552,7 +642,22 @@ bosbc_links <- tribble(
   "American Crow",                      "Common Raven", # the passage is in the raven account
   "Winter Wren",                        "Winter Wren",
   "Glaucous Gull",                      "Glaucous Gull",
-  "Vaux's Swift",                       "Vaux's Swift"
+  "Glaucous-winged Gull",               "Glaucous-winged Gull",
+  "Vaux's Swift",                       "Vaux's Swift",
+  "American Herring Gull",              "American Herring Gull",
+  "Ring-billed Gull",                   "Ring-billed Gull",
+  "Double-crested Cormorant",           "Double-crested Cormorant",
+  "Common Tern",                        "Common Tern",
+  "Black-chinned Hummingbird",          "Black-chinned Hummingbird",
+  "Ash-throated Flycatcher",            "Ash-throated Flycatcher",
+  "Pelagic Cormorant",                  "Pelagic Cormorant",
+  "Western Gull",                       "Western Gull",
+  "American Coot",                      "American Coot",
+  "Dunlin",                             "Dunlin",
+  "Least Sandpiper",                    "Least Sandpiper",
+  "Hooded Oriole",                      "Hooded Oriole",
+  "Green-winged Teal",                  "Green-winged Teal",
+  "Allen's Hummingbird",                "Allen's Hummingbird"
 )
 
 # Stop if the notes that name the book and the notes with a link aren't the
