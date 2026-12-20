@@ -74,7 +74,6 @@ extra_taxa <- tribble(
   "Green-winged Teal (Eurasian)",        "Green-winged Teal",
   "Western/Clark's Grebe",               "Clark's Grebe",
   "American/Pacific Golden-Plover",      "Pacific Golden-Plover",
-  "Short-billed/Long-billed Dowitcher",  "Long-billed Dowitcher",
   "jaeger sp.",                          "Long-tailed Jaeger",
   "Scripps's/Guadalupe Murrelet",        "Guadalupe Murrelet",
   "Sooty/Short-tailed Shearwater",       "Sooty Shearwater",
@@ -140,6 +139,7 @@ lumped_names <- tibble(
                "screech-owl sp.",
                "Selasphorus sp.",
                "Short-billed Dowitcher",
+               "Short-billed/Long-billed Dowitcher",
                "Manx Shearwater",
                # renames only: drop the old names in parentheses, as the old script did
                "American/Pacific Golden-Plover (Lesser Golden-Plover)",
@@ -156,7 +156,8 @@ lumped_names <- tibble(
                "California Towhee",
                "Western Screech-Owl", # reported as "screech-owl sp." 1961-1981
                "Rufous/Allen's Hummingbird", # same birds under the older name; the only other Selasphorus here, Broad-tailed, has three single records
-               "Short-billed/Long-billed Dowitcher", # all Short-billed go to the slash taxon, as in the old script
+               "Long-billed Dowitcher", # Lehman: Short-billed is very rare here in winter and was "erroneously but regularly reported" on the count (17 years, 1961-1981)
+               "Long-billed Dowitcher", # dowitchers not identified to species (35 birds, 1972-1979); same reasoning
                "Black-vented Shearwater", # part of Manx until the early 1980s; all Manx here are from before that (1977-1981), and true Manx is extremely rare here
                "American/Pacific Golden-Plover",
                "Scripps's/Guadalupe Murrelet")
@@ -539,8 +540,8 @@ species_notes <- tribble(
   "Includes 3 birds reported as 'Tropical/Couch's Kingbird' in 1971.",
   "Rufous/Allen's Hummingbird",
   "Birds not identified as either Rufous or Allen's Hummingbird. Includes those listed as 'Selasphorus sp.' in the Audubon data, the name used in most years.",
-  "Short-billed/Long-billed Dowitcher",
-  "Includes every bird reported as Short-billed Dowitcher (17 years between 1961 and 1981), which according to Lehman's Birds of Santa Barbara County were 'erroneously but regularly reported' on Santa Barbara counts, as well as dowitchers not identified to species.",
+  "Long-billed Dowitcher",
+  "Includes every bird reported as Short-billed Dowitcher (17 years between 1961 and 1981) and 35 dowitchers not identified to species (five years between 1972 and 1979). According to Lehman's Birds of Santa Barbara County, Short-billed Dowitcher is very rare here in winter and was 'erroneously but regularly reported' on Santa Barbara counts. A few of those reports may have been correct, since he adds that Short-billeds 'probably did winter in larger numbers when tidal mudflats were more extensive.' The 230 shown for 1978 is the 218 that Lehman gives as the winter maximum plus that year's 10 'Short-billed' and 2 unidentified dowitchers.",
   "American/Pacific Golden-Plover",
   "Through 1992, this series is birds reported as Lesser Golden-Plover, which was split into American and Pacific Golden-Plover in 1993. From 1993 on, it is birds not identified as either species. None have been reported so far.",
   "Pacific Golden-Plover",
@@ -644,7 +645,7 @@ bosbc_links <- tribble(
   "European Starling",                  "European Starling",
   "Spotted Sandpiper",                  "Spotted Sandpiper",
   "Lesser Yellowlegs",                  "Lesser Yellowlegs",
-  "Short-billed/Long-billed Dowitcher", "Short-billed Dowitcher",
+  "Long-billed Dowitcher",              "Short-billed Dowitcher", # both quotes are in the Short-billed account
   "California Thrasher",                "California Thrasher",
   "Common Raven",                       "Common Raven",
   "American Crow",                      "Common Raven", # the passage is in the raven account
