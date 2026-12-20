@@ -73,9 +73,7 @@ extra_taxa <- tribble(
   ~common_name,                          ~after,
   "Green-winged Teal (Eurasian)",        "Green-winged Teal",
   "Western/Clark's Grebe",               "Clark's Grebe",
-  "American/Pacific Golden-Plover",      "Pacific Golden-Plover",
   "jaeger sp.",                          "Long-tailed Jaeger",
-  "Scripps's/Guadalupe Murrelet",        "Guadalupe Murrelet",
   "Sooty/Short-tailed Shearwater",       "Sooty Shearwater",
   "Rufous/Allen's Hummingbird",          "Allen's Hummingbird",
   "Yellow-bellied/Red-naped Sapsucker",  "Red-naped Sapsucker",
@@ -110,8 +108,21 @@ species_df <- species_df_raw %>%
 # Grebes: "Western Grebe" included Clark's until the 1985 split. The raw data
 # calls the lumped species "Western/Clark's Grebe" in 1962-1971 and "Western
 # Grebe" in the other years up to 1984; treat them all as the slash taxon.
+# Solitary Vireo was split into Cassin's, Plumbeous and Blue-headed Vireo in
+# 1997. Three of the four birds entered as "solitary vireo sp." match a record
+# that Lehman lists under one species: Cassin's in Santa Barbara 31 December
+# 1966 (the count day), and Plumbeous at Manning Park, Montecito, 29 December
+# 1979 (the count day) and 30 December 1980-17 January 1981 (count on 3
+# January). They are counted as that species, like the 2008 Winter Wren. The
+# fourth (1983) matches nothing he itemises and is dropped with the spuhs.
+solitary <- species_df %>% filter(common_name == "solitary vireo sp.", count > 0)
+if (!identical(sort(solitary$year), c(1966, 1979, 1980, 1983)) || any(solitary$count != 1)) {
+  stop("The 'solitary vireo sp.' records have changed; check the vireo assignments")
+}
 species_df <- species_df %>%
   mutate(common_name = case_when(
+    common_name == "solitary vireo sp." & year == 1966 ~ "Cassin's Vireo",
+    common_name == "solitary vireo sp." & year %in% c(1979, 1980) ~ "Plumbeous Vireo",
     common_name == "Western Grebe" & year <= 1984 ~ "Western/Clark's Grebe",
     common_name == "Yellow-bellied Sapsucker" & year <= 1981 ~
       "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
@@ -141,7 +152,7 @@ lumped_names <- tibble(
                "Short-billed Dowitcher",
                "Short-billed/Long-billed Dowitcher",
                "Manx Shearwater",
-               # renames only: drop the old names in parentheses, as the old script did
+               # the lumped species of the time, counted as the one that occurs here in winter
                "American/Pacific Golden-Plover (Lesser Golden-Plover)",
                "Scripps's/Guadalupe Murrelet (Xantus's Murrelet)"),
   new_name = c("White-faced Ibis",
@@ -158,9 +169,9 @@ lumped_names <- tibble(
                "Rufous/Allen's Hummingbird", # same birds under the older name; the only other Selasphorus here, Broad-tailed, has three single records
                "Long-billed Dowitcher", # Lehman: Short-billed is very rare here in winter and was "erroneously but regularly reported" on the count (17 years, 1961-1981)
                "Long-billed Dowitcher", # dowitchers not identified to species (35 birds, 1972-1979); same reasoning
-               "Black-vented Shearwater", # part of Manx until the early 1980s; all Manx here are from before that (1977-1981), and true Manx is extremely rare here
-               "American/Pacific Golden-Plover",
-               "Scripps's/Guadalupe Murrelet")
+               "Black-vented Shearwater", # part of Manx until the early 1980s; all Manx here are from before that (1977-1981), and Lehman's first definite Manx in the county is from 2002
+               "Pacific Golden-Plover", # Lehman: "only Pacific is found in winter"; he lists the birds of all six counts (1966-1978) as Pacific
+               "Scripps's Murrelet") # Lehman: Guadalupe is a "late-summer and fall visitor well offshore", with dated records from July to October only
 )
 
 species_df <- species_df %>%
@@ -274,7 +285,6 @@ corrected_species <- c("American Crow", "Common Raven", "Northern Flicker (Yello
                        "Yellow-bellied/Red-naped Sapsucker",
                        "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
                        "Western Grebe", "Clark's Grebe",
-                       "Scripps's Murrelet", "Pacific Golden-Plover",
                        "Winter Wren", "Pacific Wren", "Cassin's Vireo", "Plumbeous Vireo",
                        "Dark-eyed Junco (Slate-colored)",
                        "American Herring Gull", "Ring-billed Gull", "Double-crested Cormorant",
@@ -392,15 +402,12 @@ df$count[df$common_name == "Yellow-bellied/Red-naped Sapsucker" & df$year %in% 1
 df$count[df$common_name == "Western Grebe" & df$year %in% 1961:1984] <- NA
 df$count[df$common_name == "Clark's Grebe" & df$year %in% 1961:1982] <- NA
 
-# Scripps's Murrelet: part of Xantus's Murrelet until the split in July 2012
-# (AOU 53rd supplement), so it could first be reported on the 2012 count.
-# Guadalupe Murrelet has no records here and so no series.
-df$count[df$common_name == "Scripps's Murrelet" & df$year %in% 1961:2011] <- NA
-
-# Pacific Golden-Plover: part of Lesser Golden-Plover until the split in July
-# 1993 (AOU 39th supplement), so it could first be reported on the 1993 count.
-# American Golden-Plover has no records here and so no series.
-df$count[df$common_name == "Pacific Golden-Plover" & df$year %in% 1961:1992] <- NA
+# Scripps's Murrelet and Pacific Golden-Plover are not blanked before their
+# splits (July 2012, AOU 53rd supplement; July 1993, 39th supplement): the
+# birds reported as Xantus's Murrelet and Lesser Golden-Plover are counted as
+# these species (see lumped_names), since Guadalupe Murrelet and American
+# Golden-Plover are not winter birds here. So a zero in those years means none
+# of the lumped species was reported, as for Canada Goose and Pacific Wren.
 
 # Winter Wren: one species with Pacific Wren until the split in July 2010 (AOU
 # 51st supplement). Those birds are counted as Pacific Wren (see lumped_names).
@@ -417,9 +424,10 @@ df$count[df$common_name == "Winter Wren" & df$year == 2008] <- 1
 df$count[df$common_name == "Pacific Wren" & df$year == 2008] <- 1
 
 # Cassin's and Plumbeous Vireo: part of Solitary Vireo until the split in 1997
-# (AOU 41st supplement). The single birds identified before then are kept.
-df$count[df$common_name == "Cassin's Vireo" & df$year %in% setdiff(1961:1996, c(1987, 1988))] <- NA
-df$count[df$common_name == "Plumbeous Vireo" & df$year %in% setdiff(1961:1996, c(1986, 1987, 1989, 1994))] <- NA
+# (AOU 41st supplement). The single birds identified before then are kept, and
+# so are the Solitary Vireos assigned from Lehman's records (see above).
+df$count[df$common_name == "Cassin's Vireo" & df$year %in% setdiff(1961:1996, c(1966, 1987, 1988))] <- NA
+df$count[df$common_name == "Plumbeous Vireo" & df$year %in% setdiff(1961:1996, c(1979, 1980, 1986, 1987, 1989, 1994))] <- NA
 
 # The compiler's 2025 sheet lists "Dark-eyed Junco (Slate-colored/cismontanus)"
 # with no number, so whether there were any is unknown: NA, not 0
@@ -505,9 +513,9 @@ species_notes <- tribble(
   "Winter Wren",
   "Counted as one species with Pacific Wren until 2010. Years through 2009 are blank, except for one bird in 2008 (the count on 3 January 2009), which was photographed, accepted by the California Bird Records Committee and listed in Lehman's Birds of Santa Barbara County (Montecito, 3-21 January 2009). All others from those years are shown under Pacific Wren.",
   "Cassin's Vireo",
-  "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Cassin's in 1987 and 1988. Four birds reported only as Solitary Vireo (one each in 1966, 1979, 1980 and 1983) are not shown.",
+  "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Cassin's in 1987 and 1988 and one bird in 1966. That bird was reported only as Solitary Vireo; Lehman's Birds of Santa Barbara County lists a Cassin's Vireo in Santa Barbara on the count day, 31 December 1966. A Solitary Vireo reported in 1983 could not be assigned to a species and is not shown.",
   "Plumbeous Vireo",
-  "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Plumbeous in 1986, 1987, 1989 and 1994. Four birds reported only as Solitary Vireo (one each in 1966, 1979, 1980 and 1983) are not shown.",
+  "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Plumbeous in 1986, 1987, 1989 and 1994 and single birds in 1979 and 1980. Those two were reported only as Solitary Vireo; Lehman's Birds of Santa Barbara County lists a Plumbeous Vireo at Manning Park, Montecito, on 29 December 1979 and from 30 December 1980 to 17 January 1981, which covers both count days. A Solitary Vireo reported in 1983 could not be assigned to a species and is not shown.",
   "Cackling Goose",
   "Counted as part of Canada Goose until it was split off in 2004. Earlier years are blank, and any Cackling Geese from those years are included under Canada Goose.",
   "Canada Goose",
@@ -542,14 +550,10 @@ species_notes <- tribble(
   "Birds not identified as either Rufous or Allen's Hummingbird. Includes those listed as 'Selasphorus sp.' in the Audubon data, the name used in most years.",
   "Long-billed Dowitcher",
   "Includes every bird reported as Short-billed Dowitcher (17 years between 1961 and 1981) and 35 dowitchers not identified to species (five years between 1972 and 1979). According to Lehman's Birds of Santa Barbara County, Short-billed Dowitcher is very rare here in winter and was 'erroneously but regularly reported' on Santa Barbara counts. A few of those reports may have been correct, since he adds that Short-billeds 'probably did winter in larger numbers when tidal mudflats were more extensive.' The 230 shown for 1978 is the 218 that Lehman gives as the winter maximum plus that year's 10 'Short-billed' and 2 unidentified dowitchers.",
-  "American/Pacific Golden-Plover",
-  "Through 1992, this series is birds reported as Lesser Golden-Plover, which was split into American and Pacific Golden-Plover in 1993. From 1993 on, it is birds not identified as either species. None have been reported so far.",
   "Pacific Golden-Plover",
-  "Blank through 1992. Until 1993 it was counted as part of Lesser Golden-Plover, and those birds are shown under 'American/Pacific Golden-Plover.'",
-  "Scripps's/Guadalupe Murrelet",
-  "Through 2011, this series is birds reported as Xantus's Murrelet, which was split into Scripps's and Guadalupe Murrelet in 2012. From 2012 on, it is birds not identified as either species. None have been reported so far.",
+  "Includes 11 birds reported as Lesser Golden-Plover in six years between 1966 and 1978, before that species was split into American and Pacific Golden-Plover in 1993. According to Lehman's Birds of Santa Barbara County, 'only Pacific is found in winter,' and the birds of all six counts are among the winter records he lists as 'all assumed to involve Pacific.'",
   "Scripps's Murrelet",
-  "Blank through 2011. Until 2012 it was counted as part of Xantus's Murrelet, and those birds are shown under 'Scripps's/Guadalupe Murrelet.'",
+  "Includes 13 birds reported as Xantus's Murrelet in five years between 1965 and 2011, before that species was split into Scripps's and Guadalupe Murrelet in 2012. They are counted as Scripps's because Guadalupe Murrelet is, according to Lehman's Birds of Santa Barbara County, a 'late-summer and fall visitor well offshore.' The 4 and 6 reported in 1965 and 1966 are shown as reported, though Lehman does not mention them and calls Scripps's Murrelet very rare in early winter and very rare or casual from shore.",
   "Iceland Gull",
   "All records through 2024 were reported as Thayer's Gull, which was merged into Iceland Gull in 2017.",
 
@@ -667,7 +671,11 @@ bosbc_links <- tribble(
   "Hooded Oriole",                      "Hooded Oriole",
   "Green-winged Teal",                  "Green-winged Teal",
   "Allen's Hummingbird",                "Allen's Hummingbird",
-  "Canada Goose",                       "Cackling Goose" # the passage is in the Cackling Goose account
+  "Canada Goose",                       "Cackling Goose", # the passage is in the Cackling Goose account
+  "Pacific Golden-Plover",              "Pacific Golden-Plover",
+  "Scripps's Murrelet",                 "Guadalupe Murrelet", # the quoted status is in the Guadalupe account
+  "Cassin's Vireo",                     "Cassin's Vireo",
+  "Plumbeous Vireo",                    "Plumbeous Vireo"
 )
 
 # Stop if the notes that name the book and the notes with a link aren't the
