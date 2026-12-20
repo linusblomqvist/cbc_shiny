@@ -72,6 +72,7 @@ aba_checklist <- aba_checklist %>%
 extra_taxa <- tribble(
   ~common_name,                          ~after,
   "Green-winged Teal (Eurasian)",        "Green-winged Teal",
+  "Canada/Cackling Goose",               "Canada Goose",
   "Western/Clark's Grebe",               "Clark's Grebe",
   "American/Pacific Golden-Plover",      "Pacific Golden-Plover",
   "Short-billed/Long-billed Dowitcher",  "Long-billed Dowitcher",
@@ -111,9 +112,13 @@ species_df <- species_df_raw %>%
 # Grebes: "Western Grebe" included Clark's until the 1985 split. The raw data
 # calls the lumped species "Western/Clark's Grebe" in 1962-1971 and "Western
 # Grebe" in the other years up to 1984; treat them all as the slash taxon.
+# Geese: "Canada Goose" included Cackling Goose until the split in July 2004
+# (AOU 45th supplement), so Cackling could first be reported on the 2004 count.
+# The raw data has no Cackling Goose and no slash before then.
 species_df <- species_df %>%
   mutate(common_name = case_when(
     common_name == "Western Grebe" & year <= 1984 ~ "Western/Clark's Grebe",
+    common_name == "Canada Goose" & year <= 2003 ~ "Canada/Cackling Goose",
     common_name == "Yellow-bellied Sapsucker" & year <= 1981 ~
       "Yellow-bellied/Red-naped/Red-breasted Sapsucker",
     common_name == "Yellow-bellied Sapsucker" & year %in% 1982:1984 ~
@@ -267,7 +272,8 @@ df <- species_df %>%
 corrected_species <- c("American Crow", "Common Raven", "Northern Flicker (Yellow-shafted)",
                        "Orange-crowned Warbler",
                        "California Thrasher", "White-crowned Sparrow",
-                       "Cackling Goose", "Spotted Sandpiper", "Lesser Yellowlegs",
+                       "Cackling Goose", "Canada Goose", "Canada/Cackling Goose",
+                       "Spotted Sandpiper", "Lesser Yellowlegs",
                        "Glaucous Gull", "Glaucous-winged Gull", "Vaux's Swift", "Yellow-bellied Sapsucker",
                        "Red-naped Sapsucker", "Red-breasted Sapsucker",
                        "Yellow-bellied/Red-naped Sapsucker",
@@ -310,8 +316,10 @@ for (i in seq_len(nrow(compiler_2020))) {
 }
 df$count[df$common_name == "California Thrasher" & df$year == 1979] <- NA # was 900; Lehman: "certainly in error"
 # Note: Cackling Goose is 0 (not a count) in 1961-2003 in both datasets, so
-# this turns "none seen" into "no data".
+# this turns "none seen" into "no data". Canada Goose is blank for the same
+# years: its pre-split counts were moved to Canada/Cackling Goose above.
 df$count[df$common_name == "Cackling Goose" & df$year %in% 1961:2003] <- NA
+df$count[df$common_name == "Canada Goose" & df$year %in% 1961:2003] <- NA
 df$count[df$common_name == "Spotted Sandpiper" & df$year == 1978] <- NA # Lehman: "doubtfully correct"
 df$count[df$common_name == "Glaucous-winged Gull" & df$year == 1963] <- NA # was 240; Lehman: "very likely in error"
 df$count[df$common_name == "Lesser Yellowlegs" & df$year == 1971] <- NA # Lehman: past reports of large numbers on the count "almost certainly erroneous"
@@ -502,7 +510,11 @@ species_notes <- tribble(
   "Plumbeous Vireo",
   "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Plumbeous in 1986, 1987, 1989 and 1994. Four birds reported only as Solitary Vireo (one each in 1966, 1979, 1980 and 1983) are not shown.",
   "Cackling Goose",
-  "Blank before 2004, when it was split from Canada Goose.",
+  "Counted as part of Canada Goose until it was split off in 2004. Earlier years are blank, and the combined counts through 2003 are shown under 'Canada/Cackling Goose.'",
+  "Canada Goose",
+  "Blank through 2003. Until Cackling Goose was split off in 2004 the two were counted as one species, and those counts are shown under 'Canada/Cackling Goose.'",
+  "Canada/Cackling Goose",
+  "Through 2003 Canada and Cackling Goose were counted as one species, 'Canada Goose.' All birds reported under that name from 1961 to 2003 are shown here.",
 
   # Merged names
   "Western Screech-Owl",
