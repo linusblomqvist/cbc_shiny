@@ -289,9 +289,24 @@ df$count[df$common_name == "Common Raven" & df$year == 1967] <- NA
 # so they look like Red-shafted entered as Yellow-shafted.
 df$count[df$common_name == "Northern Flicker" & df$year == 1967] <- df$count[df$common_name == "Northern Flicker (Yellow-shafted)" & df$year == 1967]
 df$count[df$common_name == "Northern Flicker (Yellow-shafted)" & df$year == 1967] <- NA
-df$count[df$common_name == "Orange-crowned Warbler" & df$year == 2020] <- 288 # from the local compiler (Audubon data: 0)
+# 2020: the local compiler's figures replace Audubon's for two species.
+# `audubon` is what the Audubon data has (subspecies rows included; Orange-
+# crowned Warbler has no row at all). These are the only corrections that
+# also go into the total individuals, further down.
+compiler_2020 <- tribble(
+  ~common_name,             ~count, ~audubon,
+  "Orange-crowned Warbler", 288,    0,
+  "White-crowned Sparrow",  1728,   48
+)
+for (i in seq_len(nrow(compiler_2020))) {
+  is_record <- df$common_name == compiler_2020$common_name[i] & df$year == 2020
+  if (df$count[is_record] != compiler_2020$audubon[i]) {
+    stop("The Audubon 2020 count has changed for ", compiler_2020$common_name[i],
+         "; check whether the compiler's figure is still needed")
+  }
+  df$count[is_record] <- compiler_2020$count[i]
+}
 df$count[df$common_name == "California Thrasher" & df$year == 1979] <- NA # was 900
-df$count[df$common_name == "White-crowned Sparrow" & df$year == 2020] <- 1728 # from the local compiler (Audubon data: 48)
 # Note: Cackling Goose is 0 (not a count) in 1961-2003 in both datasets, so
 # this turns "none seen" into "no data".
 df$count[df$common_name == "Cackling Goose" & df$year %in% 1961:2003] <- NA
@@ -519,13 +534,19 @@ if (anyDuplicated(species_notes$common_name) > 0) {
 # From the raw data, as in the old 5_total_count.R: every individual reported,
 # including spuhs, slash taxa and hybrids, before the corrections above. This
 # matches Audubon's raw totals (2025: the compiler's total less 5 Swinhoe's
-# White-eyes).
+# White-eyes), with one exception: 2020 uses the compiler's figures for
+# Orange-crowned Warbler and White-crowned Sparrow (compiler_2020 above), which
+# adds 1,968 birds. It is the only correction where the true numbers are known
+# and differ from Audubon's; the others rename or move birds, or blank a count
+# without a figure to put in its place.
 tot_count_by_year <- species_df_raw %>%
   type_convert() %>%
   mutate(year = 1900 - 1 + count_yr) %>%
   filter(year >= first_year) %>%
   group_by(year) %>%
-  summarize(sum_by_year = sum(how_many, na.rm = TRUE))
+  summarize(sum_by_year = sum(how_many, na.rm = TRUE)) %>%
+  mutate(sum_by_year = sum_by_year +
+           if_else(year == 2020, sum(compiler_2020$count - compiler_2020$audubon), 0))
 
 tot_count_by_year <- data.frame(year = years) %>%
   left_join(tot_count_by_year, by = "year")
