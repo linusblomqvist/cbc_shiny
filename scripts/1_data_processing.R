@@ -523,7 +523,7 @@ species_notes <- tribble(
   "Spotted Towhee",
   "Birds reported as Rufous-sided Towhee (through 1985) are counted here.",
   "Oak Titmouse",
-  "Birds reported as Plain Titmouse (through 1996) are counted here.",
+  "Birds reported as Plain Titmouse (through 1996) are counted here. Plain Titmouse was split into Oak and Juniper Titmouse in 1997, and Juniper Titmouse is not known from Santa Barbara County.",
   "Bell's Sparrow",
   "All records were reported as Sage Sparrow, since split into Sagebrush and Bell's Sparrow. They are counted here as Bell's.",
   "Pacific Wren",

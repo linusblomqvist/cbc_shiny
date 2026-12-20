@@ -71,7 +71,7 @@ navbarPage("Santa Barbara CBC", id = "tab", selected = query$tab, theme = shinyt
 <h4>Years and names</h4>
 <ul>
 <li>Years refer to the start of the count season, so 2025 is the 2025-26 count.</li>
-<li>Species names and order follow the ABA Checklist (version 8.18). Older names have been updated: 'Cattle Egret' in the raw data is shown as 'Western Cattle-Egret,' and 'Plain Titmouse' as 'Oak Titmouse.'</li>
+<li>Species names and order follow the ABA Checklist (version 8.18). Older names have been updated: 'Cattle Egret' in the raw data is shown as 'Western Cattle-Egret,' and 'House Wren' as 'Northern House Wren.'</li>
 <li>Species never reported with a count above zero have been left out.</li>
 </ul>
 
@@ -91,7 +91,7 @@ navbarPage("Santa Barbara CBC", id = "tab", selected = query$tab, theme = shinyt
 <table class = 'table table-bordered'>
 <thead><tr><th>Before the split, the other species was...</th><th>The earlier birds are...</th><th>Example</th></tr></thead>
 <tbody>
-<tr><td>absent or very rare here</td><td>counted as the species that occurs</td><td>Pacific Wren (split from Winter Wren in 2010), Canada Goose (from Cackling Goose in 2004)</td></tr>
+<tr><td>absent or very rare here</td><td>counted as the species that occurs</td><td>Pacific Wren (split from Winter Wren in 2010), Canada Goose (from Cackling Goose in 2004), Oak Titmouse (from Juniper Titmouse in 1997)</td></tr>
 <tr><td>also possible here</td><td>shown as a slash</td><td>'Western/Clark's Grebe' through 1984</td></tr>
 </tbody>
 </table>
