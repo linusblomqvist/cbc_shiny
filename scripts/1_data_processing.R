@@ -523,23 +523,23 @@ species_notes <- tribble(
 
   # Merged names
   "Western Screech-Owl",
-  "Birds listed as 'screech-owl sp.' in the Audubon data (every year through 1981) are counted here.",
+  "Birds listed as 'screech-owl sp.' in the Audubon data (every year through 1981) are counted here. Western and Eastern Screech-Owl were one species, 'Screech Owl,' until the early 1980s, and Eastern Screech-Owl is not known from Santa Barbara County.",
   "California Scrub-Jay",
-  "Birds listed as 'jay sp.' in the Audubon data (through 1995) and as Western Scrub-Jay (1996 to 2024) are counted here.",
+  "Birds listed as 'jay sp.' in the Audubon data (through 1995) and as Western Scrub-Jay (1996 to 2024) are counted here. The first are the former Scrub Jay, which was split into Western, Island and Florida Scrub-Jay in 1995; Western Scrub-Jay was in turn split into California and Woodhouse's Scrub-Jay in 2016. Only California Scrub-Jay occurs on the mainland of Santa Barbara County.",
   "California Towhee",
-  "Birds listed as 'towhee sp.' in the Audubon data (through 1988) are counted here.",
+  "Birds listed as 'towhee sp.' in the Audubon data (through 1988) are counted here. They are the former Brown Towhee, which was split into California and Canyon Towhee in 1989, and Canyon Towhee is not known from Santa Barbara County.",
   "Spotted Towhee",
-  "Birds reported as Rufous-sided Towhee (through 1985) are counted here.",
+  "Birds reported as Rufous-sided Towhee (through 1985) are counted here. Rufous-sided Towhee was split into Spotted and Eastern Towhee in 1995, and Eastern Towhee is not known from Santa Barbara County.",
   "Oak Titmouse",
   "Birds reported as Plain Titmouse (through 1996) are counted here. Plain Titmouse was split into Oak and Juniper Titmouse in 1997, and Juniper Titmouse is not known from Santa Barbara County.",
   "Bell's Sparrow",
-  "All records were reported as Sage Sparrow, since split into Sagebrush and Bell's Sparrow. They are counted here as Bell's.",
+  "All records were reported as Sage Sparrow, which was split into Bell's and Sagebrush Sparrow in 2013. They are counted here as Bell's: according to Lehman's Birds of Santa Barbara County, Bell's Sparrows are resident in chaparral in the Santa Ynez Mountains, where the count has found them, while Sagebrush Sparrow is a casual visitor first recorded in the county in 2006.",
   "Pacific Wren",
   "Birds listed as 'Pacific/Winter Wren' in the Audubon data are counted here: all records through 2009, before the two were split, and one bird in 2022. One of the two birds reported in 2008 was a Winter Wren and is shown there.",
   "Black-vented Shearwater",
-  "Includes 43 birds reported as Manx Shearwater in 1977, 1978, 1979 and 1981. Black-vented was counted as part of Manx Shearwater until the early 1980s, and Manx is extremely rare here, so they are assumed to be Black-vented.",
+  "Includes 43 birds reported as Manx Shearwater in 1977, 1978, 1979 and 1981. Black-vented was counted as part of Manx Shearwater until the early 1980s, and according to Lehman's Birds of Santa Barbara County the first definite Manx Shearwater in the county was not seen until 2002, so they are counted as Black-vented.",
   "Wilson's Snipe",
-  "Birds listed as 'Wilson's/Common Snipe' in the Audubon data (through 2001, before the two were split) are counted here.",
+  "Birds listed as 'Wilson's/Common Snipe' in the Audubon data (through 2001) are counted here. Wilson's Snipe was split from Common Snipe in 2002, and Common Snipe is not known from Santa Barbara County.",
   "White-faced Ibis",
   "Includes 15 birds reported as 'Glossy/White-faced Ibis' in 2016.",
   "Western Flycatcher",
@@ -675,7 +675,9 @@ bosbc_links <- tribble(
   "Pacific Golden-Plover",              "Pacific Golden-Plover",
   "Scripps's Murrelet",                 "Guadalupe Murrelet", # the quoted status is in the Guadalupe account
   "Cassin's Vireo",                     "Cassin's Vireo",
-  "Plumbeous Vireo",                    "Plumbeous Vireo"
+  "Plumbeous Vireo",                    "Plumbeous Vireo",
+  "Black-vented Shearwater",            "Manx Shearwater", # the 2002 record is in the Manx account
+  "Bell's Sparrow",                     "Bell's Sparrow"
 )
 
 # Stop if the notes that name the book and the notes with a link aren't the
