@@ -94,10 +94,21 @@ server <- function(input, output, session) {
   
   # Note under the plot, for species whose numbers have been adjusted
   # (written in scripts/1_data_processing.R). Nothing is shown for the rest.
+  # Where a note cites Birds of Santa Barbara County, the book's title
+  # (link_text) becomes a link to that species' account (link_url).
   output$species_note <- renderUI({
     req(input$species)
-    note <- species_notes$note[species_notes$common_name == input$species]
-    if (length(note) == 0) return(NULL)
+    row <- species_notes[species_notes$common_name == input$species, ]
+    if (nrow(row) == 0) return(NULL)
+    note <- row$note
+    if (!is.na(row$link_url)) {
+      start <- regexpr(row$link_text, note, fixed = TRUE)
+      end <- start + nchar(row$link_text)
+      # .noWS keeps a space from appearing between the link and a following full stop
+      note <- tagList(substr(note, 1, start - 1),
+                      tags$a(row$link_text, href = row$link_url, target = "_blank", .noWS = "outside"),
+                      substr(note, end, nchar(note)))
+    }
     tags$p(tags$strong("Note: "), note,
            style = "margin-top: 15px; color: #555555;")
   })

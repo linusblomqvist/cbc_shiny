@@ -306,14 +306,14 @@ for (i in seq_len(nrow(compiler_2020))) {
   }
   df$count[is_record] <- compiler_2020$count[i]
 }
-df$count[df$common_name == "California Thrasher" & df$year == 1979] <- NA # was 900
+df$count[df$common_name == "California Thrasher" & df$year == 1979] <- NA # was 900; Lehman: "certainly in error"
 # Note: Cackling Goose is 0 (not a count) in 1961-2003 in both datasets, so
 # this turns "none seen" into "no data".
 df$count[df$common_name == "Cackling Goose" & df$year %in% 1961:2003] <- NA
-df$count[df$common_name == "Spotted Sandpiper" & df$year == 1978] <- NA # Lehman says probably incorrect
-df$count[df$common_name == "Lesser Yellowlegs" & df$year == 1971] <- NA # Lehman says probably incorrect
-df$count[df$common_name == "Glaucous Gull" & df$year == 1967] <- NA # Lehman doesn't mention this
-df$count[df$common_name == "Vaux's Swift" & df$year == 1976] <- NA # Lehman doesn't mention this
+df$count[df$common_name == "Spotted Sandpiper" & df$year == 1978] <- NA # Lehman: "doubtfully correct"
+df$count[df$common_name == "Lesser Yellowlegs" & df$year == 1971] <- NA # Lehman: past reports of large numbers on the count "almost certainly erroneous"
+df$count[df$common_name == "Glaucous Gull" & df$year == 1967] <- NA # not in Lehman, who calls 5 in one area "an unprecedented concentration"
+df$count[df$common_name == "Vaux's Swift" & df$year == 1976] <- NA # not among the winter records Lehman lists
 
 # Sapsuckers: the pre-split counts were moved to slash taxa above. A sapsucker
 # that could not be reported separately in a year is NA there, not 0. The two
@@ -411,7 +411,9 @@ tot_sp_df <- tot_sp_df %>%
 # separately, and corrected records. Each note describes what this script does
 # to that series, so update the note when the code changes. Plain renames
 # (name_fixes) have no note, except Iceland Gull, where the old name says
-# which birds they were.
+# which birds they were. European Starling is the one note on a series the
+# script leaves alone: it passes on Lehman's doubt about a count shown as
+# reported.
 species_notes <- tribble(
   ~common_name, ~note,
 
@@ -433,7 +435,7 @@ species_notes <- tribble(
   "Red-breasted Sapsucker",
   "Blank through 1981. It was first reported separately in 1982; before that it was counted as part of Yellow-bellied Sapsucker, and those counts are shown under 'Yellow-bellied/Red-naped/Red-breasted Sapsucker.'",
   "Winter Wren",
-  "Counted as one species with Pacific Wren until 2010. Years through 2009 are blank, except for one bird in 2008 (the count on 3 January 2009), which was photographed and accepted by the California Bird Records Committee. All others from those years are shown under Pacific Wren.",
+  "Counted as one species with Pacific Wren until 2010. Years through 2009 are blank, except for one bird in 2008 (the count on 3 January 2009), which was photographed, accepted by the California Bird Records Committee and listed in Lehman's Birds of Santa Barbara County (Montecito, 3-21 January 2009). All others from those years are shown under Pacific Wren.",
   "Cassin's Vireo",
   "Counted as part of Solitary Vireo until it was split off in 1997. Years through 1996 are blank, except for single birds identified as Cassin's in 1987 and 1988. Four birds reported only as Solitary Vireo (one each in 1966, 1979, 1980 and 1983) are not shown.",
   "Plumbeous Vireo",
@@ -469,7 +471,7 @@ species_notes <- tribble(
   "Rufous/Allen's Hummingbird",
   "Birds not identified as either Rufous or Allen's Hummingbird. Includes those listed as 'Selasphorus sp.' in the Audubon data, the name used in most years.",
   "Short-billed/Long-billed Dowitcher",
-  "Includes every bird reported as Short-billed Dowitcher (17 years between 1961 and 1981), because Lehman's Birds of Santa Barbara County considers misidentification likely, as well as dowitchers not identified to species.",
+  "Includes every bird reported as Short-billed Dowitcher (17 years between 1961 and 1981), which according to Lehman's Birds of Santa Barbara County were 'erroneously but regularly reported' on Santa Barbara counts, as well as dowitchers not identified to species.",
   "American/Pacific Golden-Plover",
   "Through 1992, this series is birds reported as Lesser Golden-Plover, which was split into American and Pacific Golden-Plover in 1993. From 1993 on, it is birds not identified as either species. None have been reported so far.",
   "Pacific Golden-Plover",
@@ -499,23 +501,27 @@ species_notes <- tribble(
 
   # Corrected records
   "American Crow",
-  "In 1967, 450 Common Ravens and no American Crows were reported. They are counted here as American Crows.",
+  "In 1967, 450 Common Ravens and no American Crows were reported. They are counted here as American Crows. Lehman's Birds of Santa Barbara County calls the raven count 'certainly in error' (dated there to December 1968; the count was on 30 December 1967).",
   "Common Raven",
-  "1967 is blank: the 450 reported that year, with no American Crows, are counted as American Crow.",
+  "1967 is blank: the 450 reported that year, with no American Crows, are counted as American Crow. Lehman's Birds of Santa Barbara County calls the 450 'certainly in error' (dated there to December 1968; the count was on 30 December 1967).",
   "Orange-crowned Warbler",
   "The 2020 count (288) is from the local count compiler. The Audubon data has no record for that year.",
   "White-crowned Sparrow",
   "The 2020 count (1,728) is from the local count compiler. The Audubon data has 48.",
   "California Thrasher",
-  "1979 is blank: the 900 reported that year are treated as an error. The species still counts towards that year's total species.",
+  "1979 is blank: the 900 reported that year are 'certainly in error' according to Lehman's Birds of Santa Barbara County. The species still counts towards that year's total species.",
   "Spotted Sandpiper",
   "1978 is blank: the 190 reported that year are probably incorrect according to Lehman's Birds of Santa Barbara County. The species still counts towards that year's total species.",
   "Lesser Yellowlegs",
-  "1971 is blank: the 21 reported that year are probably incorrect according to Lehman's Birds of Santa Barbara County.",
+  "1971 is blank. The 21 reported that year are far more than in any other year (at most 4), and Lehman's Birds of Santa Barbara County calls past reports of large numbers on Santa Barbara counts 'almost certainly erroneous.'",
   "Glaucous Gull",
-  "1967 is blank: the 19 reported that year are treated as an error.",
+  "1967 is blank: the 19 reported that year do not appear in Lehman's Birds of Santa Barbara County, which calls 5 in one area 'an unprecedented concentration,' so they are likely an error.",
   "Vaux's Swift",
-  "1976 is blank: the 35 reported that year are treated as an error."
+  "1976 is blank: the 35 reported that year are not among the winter records listed in Lehman's Birds of Santa Barbara County, so they were seemingly treated as an error there.",
+
+  # Doubted but unchanged
+  "European Starling",
+  "The 1964 count (10,000) is shown as reported. In Birds of Santa Barbara County, Lehman expresses some skepticism about it, noting that it would be 'a very high count if correct.'"
 )
 
 # Stop if a note names a series that isn't in df (e.g. after a name change) or
@@ -528,6 +534,43 @@ if (anyDuplicated(species_notes$common_name) > 0) {
   stop("More than one note for: ",
        paste(unique(species_notes$common_name[duplicated(species_notes$common_name)]), collapse = ", "))
 }
+
+# Notes that cite Birds of Santa Barbara County link to the species account
+# they draw on, in the online edition (the bosbc app, which takes the species
+# in its URL). The app turns the book's title in the note into the link.
+# bosbc_species is the account's name there; a slash series has no account of
+# its own, so it names the species whose account has the passage.
+bosbc_title <- "Birds of Santa Barbara County"
+bosbc_links <- tribble(
+  ~common_name,                         ~bosbc_species,
+  "European Starling",                  "European Starling",
+  "Spotted Sandpiper",                  "Spotted Sandpiper",
+  "Lesser Yellowlegs",                  "Lesser Yellowlegs",
+  "Short-billed/Long-billed Dowitcher", "Short-billed Dowitcher",
+  "California Thrasher",                "California Thrasher",
+  "Common Raven",                       "Common Raven",
+  "American Crow",                      "Common Raven", # the passage is in the raven account
+  "Winter Wren",                        "Winter Wren",
+  "Glaucous Gull",                      "Glaucous Gull",
+  "Vaux's Swift",                       "Vaux's Swift"
+)
+
+# Stop if the notes that name the book and the notes with a link aren't the
+# same set, so a citation can't go without a link or a link without its text
+cites_book <- species_notes$common_name[str_detect(species_notes$note, fixed(bosbc_title))]
+if (!setequal(cites_book, bosbc_links$common_name)) {
+  stop("Notes citing the book and bosbc_links differ: ",
+       paste(union(setdiff(cites_book, bosbc_links$common_name),
+                   setdiff(bosbc_links$common_name, cites_book)), collapse = ", "))
+}
+
+species_notes <- species_notes %>%
+  left_join(bosbc_links, by = "common_name") %>%
+  mutate(link_text = if_else(is.na(bosbc_species), NA_character_, bosbc_title),
+         link_url = if_else(is.na(bosbc_species), NA_character_,
+                            str_c("https://linusblomqvist.shinyapps.io/bosbc/?species=",
+                                  map_chr(coalesce(bosbc_species, ""), URLencode, reserved = TRUE)))) %>%
+  select(-bosbc_species)
 
 # Total individuals by year ----------------------------------------------------
 
